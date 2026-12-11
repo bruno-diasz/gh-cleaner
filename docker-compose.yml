@@ -36,6 +36,17 @@ services:
     entrypoint: ["gh"]
     command: ["auth", "login", "-h", "github.com", "-p", "https", "-w", "-s", "delete_repo"]
 
+  logout:
+    build: .
+    image: gh-cleaner:latest
+    profiles: ["logout"]
+    stdin_open: true
+    tty: true
+    volumes:
+      - gh-config:/home/node/.config/gh
+    entrypoint: ["gh"]
+    command: ["auth", "logout", "-h", "github.com"]
+
   demo:
     build: .
     image: gh-cleaner:latest

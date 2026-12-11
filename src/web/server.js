@@ -11,6 +11,7 @@ import {
   getDeviceLoginState,
   listRepos,
   loginWithToken,
+  logoutGh,
   resetDemoStore,
   startDeviceLogin,
 } from '../gh.js';
@@ -57,19 +58,21 @@ async function readJsonBody(req) {
 }
 
 export function createWebServer({ demo = false } = {}) {
+  let demoMode = Boolean(demo);
+
   return http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url || '/', 'http://127.0.0.1');
       const pathname = url.pathname;
 
       if (pathname === '/api/status' && req.method === 'GET') {
-        const status = await checkGhStatus({ demo });
+        const status = await checkGhStatus({ demo: demoMode });
         return sendJson(res, 200, status);
       }
 
       if (pathname === '/api/repos' && req.method === 'GET') {
-        const repos = await listRepos({ demo });
-        return sendJson(res, 200, { repos, demo });
+        const repos = await listRepos({ demo: demoMode });
+        return sendJson(res, 200, { repos, demo: demoMode });
       }
 
       if (pathname === '/api/action' && req.method === 'POST') {
@@ -96,7 +99,7 @@ export function createWebServer({ demo = false } = {}) {
           actionId,
           repos,
           dryRun: Boolean(dryRun),
-          demo,
+          demo: demoMode,
         });
         return sendJson(res, 200, report);
       }
@@ -131,7 +134,7 @@ export function createWebServer({ demo = false } = {}) {
           actionId,
           repos,
           dryRun: Boolean(dryRun),
-          demo,
+          demo: demoMode,
           onProgress: (entry, index, total) => {
             res.write(`${JSON.stringify({ type: 'progress', index, total, entry })}\n`);
           },
@@ -142,8 +145,17 @@ export function createWebServer({ demo = false } = {}) {
         return;
       }
 
+      if (pathname === '/api/demo/toggle' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        demoMode = Boolean(body.enabled);
+        if (demoMode) {
+          resetDemoStore();
+        }
+        return sendJson(res, 200, { ok: true, demo: demoMode });
+      }
+
       if (pathname === '/api/demo/reset' && req.method === 'POST') {
-        if (!demo) {
+        if (!demoMode) {
           return sendJson(res, 400, { error: 'Disponível apenas no modo demonstração.' });
         }
         resetDemoStore();
@@ -151,7 +163,7 @@ export function createWebServer({ demo = false } = {}) {
       }
 
       if (pathname === '/api/auth/device/start' && req.method === 'POST') {
-        if (demo) {
+        if (demoMode) {
           return sendJson(res, 400, { error: 'Login não é necessário no modo demonstração.' });
         }
         const status = await checkGhStatus({ demo: false });
@@ -171,7 +183,7 @@ export function createWebServer({ demo = false } = {}) {
       }
 
       if (pathname === '/api/auth/token' && req.method === 'POST') {
-        if (demo) {
+        if (demoMode) {
           return sendJson(res, 400, { error: 'Login não é necessário no modo demonstração.' });
         }
         const body = await readJsonBody(req);
@@ -182,6 +194,11 @@ export function createWebServer({ demo = false } = {}) {
         } catch (err) {
           return sendJson(res, 400, { error: err.message });
         }
+      }
+
+      if (pathname === '/api/auth/logout' && req.method === 'POST') {
+        const result = await logoutGh({ demo: demoMode });
+        return sendJson(res, result.ok ? 200 : 400, result);
       }
 
       // Static assets

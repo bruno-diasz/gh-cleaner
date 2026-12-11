@@ -110,6 +110,29 @@ test('Web API serves dashboard, status, repos, and enforces delete confirmation'
     assert.equal(progressEvents[0].index, 1);
     assert.equal(progressEvents[1].index, 2);
     assert.equal(doneEvent.report.succeeded, 2);
+
+    // 10. Logout endpoint returns 400 cleanly in demo mode
+    const logoutRes = await fetch(`${baseUrl}/api/auth/logout`, { method: 'POST' });
+    assert.equal(logoutRes.status, 400);
+    const logoutData = await logoutRes.json();
+    assert.equal(logoutData.ok, false);
+
+    // 11. Runtime demo toggle switches demo mode off and back on
+    const offRes = await fetch(`${baseUrl}/api/demo/toggle`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: false }),
+    });
+    assert.equal(offRes.status, 200);
+    assert.equal((await offRes.json()).demo, false);
+
+    const onRes = await fetch(`${baseUrl}/api/demo/toggle`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: true }),
+    });
+    assert.equal(onRes.status, 200);
+    assert.equal((await onRes.json()).demo, true);
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }

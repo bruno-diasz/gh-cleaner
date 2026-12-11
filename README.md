@@ -16,7 +16,7 @@ Ferramenta visual (**Interface Web + Terminal Interativo CLI**) em Node.js puro 
   - 📦 Arquivar / 📂 Desarquivar (`gh repo archive` / `unarchive`)
   - 🔒 Tornar privado / 🌐 Tornar público (`gh repo edit --visibility ...`)
 - **Segurança contra acidentes**:
-  - **Modo Dry-Run (Simulação)** ativado por padrão para testar antes de executar de verdade.
+  - **Modo Simulação** ativado por padrão para testar antes de executar de verdade.
   - **Proteção para repositórios com estrelas ⭐** ativada por padrão (bloqueia seleção até você desativar conscientemente).
   - **Confirmação explícita** exigindo digitar `APAGAR` antes de qualquer exclusão real.
 - **Filtros e ordenação**:
@@ -89,7 +89,8 @@ npm run docker:cli
 npm run docker:demo:web
 npm run docker:demo:cli
 
-# 5. Encerrar containers
+# 5. Desconectar conta ou encerrar containers
+npm run docker:logout
 npm run docker:down
 ```
 
@@ -109,10 +110,11 @@ npm run docker:down
 | `/` | Buscar por nome, descrição ou linguagem |
 | `f` | Alternar filtro rápido (Todos, Forks, Privados, Públicos, Arquivados, Inativos) |
 | `s` | Alternar ordenação |
-| `d` | Alternar Dry-Run (Simulação ON/OFF) |
+| `d` | Alternar modo simulação (ON/OFF) |
 | `p` | Alternar proteção de repositórios com estrelas ⭐ |
 | `Enter` | Abrir menu de ações em massa |
 | `r` | Recarregar repositórios |
+| `l` | Desconectar conta (`gh auth logout`) |
 | `q` ou `Ctrl+C` | Sair |
 
 ## 🧪 Testes

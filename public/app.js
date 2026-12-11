@@ -20,6 +20,63 @@
 
   const INACTIVITY_MONTHS = { all: 0, '3m': 3, '6m': 6, '1y': 12, '2y': 24 };
 
+  // Official GitHub Linguist colors (gh repo list --json primaryLanguage omits .color)
+  const LANGUAGE_COLORS = {
+    JavaScript: '#f1e05a',
+    TypeScript: '#3178c6',
+    Python: '#3572A5',
+    Java: '#b07219',
+    'C#': '#178600',
+    'C++': '#f34b7d',
+    C: '#555555',
+    Go: '#00ADD8',
+    Rust: '#dea584',
+    PHP: '#4F5D95',
+    Ruby: '#701516',
+    Swift: '#F05138',
+    Kotlin: '#A97BFF',
+    Dart: '#00B4AB',
+    HTML: '#e34c26',
+    CSS: '#563d7c',
+    SCSS: '#c6538c',
+    Vue: '#41b883',
+    Svelte: '#ff3e00',
+    Astro: '#ff5a03',
+    Shell: '#89e051',
+    PowerShell: '#012456',
+    Dockerfile: '#384d54',
+    HCL: '#844FBA',
+    Makefile: '#427819',
+    Lua: '#000080',
+    Elixir: '#6e4a7e',
+    Scala: '#c22d40',
+    R: '#198CE7',
+    'Jupyter Notebook': '#DA5B0B',
+    SQL: '#e38c00',
+    PLpgSQL: '#336790',
+    MDX: '#fcb32c',
+    Markdown: '#083fa1',
+    Batchfile: '#C1F12E',
+    'Objective-C': '#438eff',
+    Zig: '#ec915c',
+    Nix: '#7e7eff',
+  };
+
+  function getLanguageColor(primaryLanguage) {
+    if (!primaryLanguage) return null;
+    if (primaryLanguage.color) return primaryLanguage.color;
+    const name = primaryLanguage.name;
+    if (!name) return null;
+    if (LANGUAGE_COLORS[name]) return LANGUAGE_COLORS[name];
+    // Deterministic fallback color for uncommon languages
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) {
+      hash = (hash * 31 + name.charCodeAt(i)) | 0;
+    }
+    const hue = Math.abs(hash) % 360;
+    return `hsl(${hue}, 58%, 48%)`;
+  }
+
   const ACTION_META = {
     delete: { title: 'Apagar repositórios', buttonLabel: 'Apagar selecionados', danger: true, verb: 'apagar permanentemente' },
     archive: { title: 'Arquivar repositórios', buttonLabel: 'Arquivar', danger: false, verb: 'arquivar' },
@@ -50,7 +107,17 @@
 
   const el = {
     authBadge: document.getElementById('authBadge'),
+    navSep: document.getElementById('navSep'),
     loginBtn: document.getElementById('loginBtn'),
+    logoutBtn: document.getElementById('logoutBtn'),
+    exitDemoBtn: document.getElementById('exitDemoBtn'),
+    welcomeScreen: document.getElementById('welcomeScreen'),
+    welcomeTitle: document.getElementById('welcomeTitle'),
+    welcomeDesc: document.getElementById('welcomeDesc'),
+    welcomeAlert: document.getElementById('welcomeAlert'),
+    welcomeLoginBtn: document.getElementById('welcomeLoginBtn'),
+    welcomeDemoBtn: document.getElementById('welcomeDemoBtn'),
+    workspaceView: document.getElementById('workspaceView'),
     themeToggleBtn: document.getElementById('themeToggleBtn'),
     themeToggleIcon: document.getElementById('themeToggleIcon'),
     dryRunSwitch: document.getElementById('dryRunSwitch'),
@@ -89,6 +156,7 @@
     modalRepoList: document.getElementById('modalRepoList'),
     deleteConfirmBox: document.getElementById('deleteConfirmBox'),
     deleteConfirmInput: document.getElementById('deleteConfirmInput'),
+    copyDeleteWordBtn: document.getElementById('copyDeleteWordBtn'),
     progressWrap: document.getElementById('progressWrap'),
     progressLabel: document.getElementById('progressLabel'),
     progressPercent: document.getElementById('progressPercent'),
@@ -109,6 +177,11 @@
     tokenInput: document.getElementById('tokenInput'),
     tokenLoginBtn: document.getElementById('tokenLoginBtn'),
     tokenLoginStatus: document.getElementById('tokenLoginStatus'),
+    logoutModalBackdrop: document.getElementById('logoutModalBackdrop'),
+    logoutModalSummary: document.getElementById('logoutModalSummary'),
+    logoutModalCloseBtn: document.getElementById('logoutModalCloseBtn'),
+    logoutModalCancelBtn: document.getElementById('logoutModalCancelBtn'),
+    logoutModalConfirmBtn: document.getElementById('logoutModalConfirmBtn'),
     toast: document.getElementById('toast'),
     toastText: document.getElementById('toastText'),
     toastActionBtn: document.getElementById('toastActionBtn'),
@@ -230,7 +303,7 @@
     if (!el.dryRunSwitch || !el.dryRunSub) return;
     if (state.dryRun) {
       el.dryRunSwitch.classList.remove('switch-control--danger');
-      el.dryRunSub.textContent = 'Apenas simular';
+      el.dryRunSub.textContent = 'Sem alterar repos';
     } else {
       el.dryRunSwitch.classList.add('switch-control--danger');
       el.dryRunSub.textContent = 'Modo real ativo';
@@ -476,7 +549,7 @@
         const checked = state.selected.has(key);
         const prot = isProtected(repo);
         const langName = repo.primaryLanguage?.name || '—';
-        const langColor = repo.primaryLanguage?.color || '#8b949e';
+        const langColor = getLanguageColor(repo.primaryLanguage);
 
         const tags = [];
         tags.push(
@@ -512,7 +585,7 @@
             </td>
             <td>
               <span class="lang-cell">
-                <span class="lang-dot" style="background:${escapeHtml(langColor)}"></span>
+                ${langColor ? `<span class="lang-dot" style="background:${escapeHtml(langColor)}"></span>` : ''}
                 ${escapeHtml(langName)}
               </span>
             </td>
@@ -539,6 +612,9 @@
     renderDryRunIndicator();
     renderTable();
     renderBulkBar();
+    if (el.clearSelectionBtn) {
+      el.clearSelectionBtn.disabled = state.selected.size === 0;
+    }
   }
 
   function openActionModal(actionId) {
@@ -567,7 +643,7 @@
         : '.';
 
     el.modalSummary.innerHTML = state.dryRun
-      ? `Modo <strong>Dry-Run</strong> ativo: nenhum repositório será alterado. Vamos simular <strong>${meta.verb}</strong> em <strong>${selectedRepos.length}</strong> repositório(s)${skippedNote}`
+      ? `Modo <strong>simulação</strong> ativo: nenhum repositório será alterado. Vamos simular <strong>${meta.verb}</strong> em <strong>${selectedRepos.length}</strong> repositório(s)${skippedNote}`
       : `Você está prestes a <strong>${meta.verb}</strong> <strong>${selectedRepos.length}</strong> repositório(s) na sua conta do GitHub${skippedNote}`;
 
     if (actionId === 'delete' && !state.dryRun) {
@@ -747,6 +823,49 @@
     }
   }
 
+  async function toggleDemoMode(enabled) {
+    try {
+      const res = await fetch('/api/demo/toggle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled: Boolean(enabled) }),
+      });
+      if (!res.ok) throw new Error('Falha ao alternar modo demonstração.');
+      state.repos = [];
+      state.filtered = [];
+      state.selected.clear();
+      state.lastToggledRepo = null;
+      await init();
+    } catch (err) {
+      showToast(err.message);
+    }
+  }
+
+  function showWelcome({ title, desc, alertHtml = '', canLogin = true, canDemo = true }) {
+    el.workspaceView.classList.add('hidden');
+    el.bulkBar.classList.add('hidden');
+    document.body.classList.remove('has-dock');
+    el.welcomeScreen.classList.remove('hidden');
+
+    el.welcomeTitle.textContent = title;
+    el.welcomeDesc.innerHTML = desc;
+
+    if (alertHtml) {
+      el.welcomeAlert.innerHTML = alertHtml;
+      el.welcomeAlert.classList.remove('hidden');
+    } else {
+      el.welcomeAlert.classList.add('hidden');
+    }
+
+    el.welcomeLoginBtn.classList.toggle('hidden', !canLogin);
+    el.welcomeDemoBtn.classList.toggle('hidden', !canDemo);
+  }
+
+  function showWorkspace() {
+    el.welcomeScreen.classList.add('hidden');
+    el.workspaceView.classList.remove('hidden');
+  }
+
   async function loadStatus() {
     let status;
     try {
@@ -756,48 +875,80 @@
         throw new Error(status.error || 'Falha ao verificar status do servidor.');
       }
     } catch (err) {
-      setAuthBadge('danger', 'servidor indisponível');
+      setAuthBadge('danger', 'Offline');
+      el.authBadge.classList.remove('hidden');
+      el.navSep.classList.remove('hidden');
+      el.refreshBtn.classList.remove('hidden');
       el.loginBtn.classList.add('hidden');
-      showBanner(
-        'danger',
-        `<strong>Falha ao comunicar com o servidor local:</strong> ${escapeHtml(err.message)}. Verifique se o processo está ativo e clique em Atualizar.`
-      );
+      el.logoutBtn.classList.add('hidden');
+      el.demoResetBtn.classList.add('hidden');
+      el.exitDemoBtn.classList.add('hidden');
+      showWelcome({
+        title: 'Servidor local indisponível',
+        desc: 'Não foi possível comunicar com o servidor do GH Cleaner.',
+        alertHtml: `<strong>Erro de conexão:</strong> ${escapeHtml(err.message)}. Verifique se o processo está ativo e clique em Atualizar.`,
+        canLogin: false,
+        canDemo: false,
+      });
       return false;
     }
     state.status = status;
 
     if (status.demo) {
-      setAuthBadge('info', 'demo · @demo-user');
+      setAuthBadge('info', '@demo-user (demo)');
+      el.authBadge.classList.remove('hidden');
+      el.navSep.classList.remove('hidden');
+      el.refreshBtn.classList.remove('hidden');
       el.demoResetBtn.classList.remove('hidden');
+      el.exitDemoBtn.classList.remove('hidden');
       el.loginBtn.classList.add('hidden');
+      el.logoutBtn.classList.add('hidden');
+      showWorkspace();
       showBanner('info', '<strong>Modo demonstração ativo.</strong> Os repositórios listados são fictícios para testar filtros, simulação e ações em lote com segurança.');
       return true;
     }
 
     el.demoResetBtn.classList.add('hidden');
+    el.exitDemoBtn.classList.add('hidden');
 
     if (!status.installed) {
-      setAuthBadge('danger', 'gh CLI ausente');
+      setAuthBadge('danger', 'gh ausente');
+      el.authBadge.classList.remove('hidden');
+      el.navSep.classList.remove('hidden');
+      el.refreshBtn.classList.remove('hidden');
       el.loginBtn.classList.add('hidden');
-      showBanner(
-        'danger',
-        '<strong>GitHub CLI (<code>gh</code>) não encontrado.</strong> Instale com <code>winget install --id GitHub.cli</code> (ou rode pelo Docker com <code>npm run docker:web</code>) e clique em Atualizar.'
-      );
+      el.logoutBtn.classList.add('hidden');
+      showWelcome({
+        title: 'GitHub CLI não encontrado',
+        desc: 'Para conectar sua conta real, instale o <code class="inline-code">gh</code> CLI (ou rode via Docker com <code class="inline-code">npm run docker:web</code>).',
+        alertHtml: 'Instale com <code>winget install --id GitHub.cli</code> e clique em Atualizar — ou explore agora no modo demo.',
+        canLogin: false,
+        canDemo: true,
+      });
       return false;
     }
 
     if (!status.authenticated) {
-      setAuthBadge('warn', 'gh não autenticado');
-      setButtonLabel(el.loginBtn, 'Conectar GitHub');
-      el.loginBtn.classList.remove('hidden');
-      showBanner(
-        'warning',
-        '<strong>GitHub CLI não autenticado.</strong> Clique em <strong>Conectar GitHub</strong> no topo para autenticar pelo navegador ou com token.'
-      );
+      el.authBadge.classList.add('hidden');
+      el.navSep.classList.add('hidden');
+      el.refreshBtn.classList.add('hidden');
+      el.loginBtn.classList.add('hidden');
+      el.logoutBtn.classList.add('hidden');
+      showWelcome({
+        title: 'Conecte sua conta GitHub',
+        desc: 'Filtre, simule e gerencie seus repositórios em lote usando o <code class="inline-code">gh</code> CLI local. Nenhuma credencial é salva fora do GitHub CLI.',
+        canLogin: true,
+        canDemo: true,
+      });
       return false;
     }
 
     setAuthBadge('ok', `@${status.username || 'conectado'}`);
+    el.authBadge.classList.remove('hidden');
+    el.navSep.classList.remove('hidden');
+    el.refreshBtn.classList.remove('hidden');
+    el.logoutBtn.classList.remove('hidden');
+    showWorkspace();
 
     if (!status.hasDeleteScope) {
       setButtonLabel(el.loginBtn, 'Habilitar delete_repo');
@@ -834,12 +985,22 @@
   }
 
   async function init() {
-    const ok = await loadStatus();
-    if (ok) {
-      await loadRepos();
-    } else {
-      el.repoTableBody.innerHTML =
-        '<tr><td colspan="6" class="empty-cell">Configure o <code>gh</code> CLI ou execute <code>npm run demo:web</code> para testar com dados fictícios.</td></tr>';
+    const refreshIcon = el.refreshBtn?.querySelector('i');
+    if (el.refreshBtn) el.refreshBtn.disabled = true;
+    if (refreshIcon) refreshIcon.classList.add('is-spinning');
+    try {
+      const ok = await loadStatus();
+      if (ok) {
+        await loadRepos();
+      } else {
+        state.repos = [];
+        state.filtered = [];
+        state.selected.clear();
+        state.lastToggledRepo = null;
+      }
+    } finally {
+      if (el.refreshBtn) el.refreshBtn.disabled = false;
+      if (refreshIcon) refreshIcon.classList.remove('is-spinning');
     }
   }
 
@@ -974,6 +1135,25 @@
     }
   });
 
+  if (el.copyDeleteWordBtn) {
+    el.copyDeleteWordBtn.addEventListener('click', async (e) => {
+      e.preventDefault();
+      const icon = el.copyDeleteWordBtn.querySelector('i');
+      try {
+        await navigator.clipboard.writeText('APAGAR');
+        el.copyDeleteWordBtn.classList.add('is-copied');
+        if (icon) icon.className = 'ph-duotone ph-check copy-token__icon';
+        el.deleteConfirmInput.focus();
+        setTimeout(() => {
+          el.copyDeleteWordBtn.classList.remove('is-copied');
+          if (icon) icon.className = 'ph-duotone ph-copy copy-token__icon';
+        }, 1500);
+      } catch {
+        el.deleteConfirmInput.focus();
+      }
+    });
+  }
+
   el.tokenInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !el.tokenLoginBtn.disabled) {
       e.preventDefault();
@@ -987,6 +1167,8 @@
         closeModal();
       } else if (!el.loginModalBackdrop.classList.contains('hidden')) {
         closeLoginModal();
+      } else if (el.logoutModalBackdrop && !el.logoutModalBackdrop.classList.contains('hidden')) {
+        closeLogoutModal();
       } else if (document.activeElement === el.searchInput && state.search) {
         state.search = '';
         el.searchInput.value = '';
@@ -1001,7 +1183,8 @@
       !e.metaKey &&
       !e.altKey &&
       el.modalBackdrop.classList.contains('hidden') &&
-      el.loginModalBackdrop.classList.contains('hidden')
+      el.loginModalBackdrop.classList.contains('hidden') &&
+      (!el.logoutModalBackdrop || el.logoutModalBackdrop.classList.contains('hidden'))
     ) {
       const tag = (document.activeElement?.tagName || '').toLowerCase();
       if (tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
@@ -1025,6 +1208,15 @@
     state.selected.clear();
     await loadRepos();
   });
+  if (el.welcomeLoginBtn) {
+    el.welcomeLoginBtn.addEventListener('click', openLoginModal);
+  }
+  if (el.welcomeDemoBtn) {
+    el.welcomeDemoBtn.addEventListener('click', () => toggleDemoMode(true));
+  }
+  if (el.exitDemoBtn) {
+    el.exitDemoBtn.addEventListener('click', () => toggleDemoMode(false));
+  }
 
   function stopDevicePoll() {
     if (devicePollTimer) {
@@ -1147,7 +1339,63 @@
     }
   }
 
+  function openLogoutModal() {
+    if (!el.logoutModalBackdrop) return;
+    const userHtml = state.status?.username
+      ? `<code class="inline-code">@${escapeHtml(state.status.username)}</code>`
+      : 'sua conta';
+    el.logoutModalSummary.innerHTML = `Deseja desconectar ${userHtml} do GitHub CLI? Você poderá reconectar quando quiser.`;
+    el.logoutModalConfirmBtn.disabled = false;
+    setButtonLabel(el.logoutModalConfirmBtn, 'Desconectar');
+    el.logoutModalBackdrop.classList.remove('hidden');
+    el.logoutModalCancelBtn.focus();
+  }
+
+  function closeLogoutModal() {
+    if (!el.logoutModalBackdrop) return;
+    el.logoutModalBackdrop.classList.add('hidden');
+  }
+
+  async function confirmLogout() {
+    el.logoutModalConfirmBtn.disabled = true;
+    setButtonLabel(el.logoutModalConfirmBtn, 'Saindo…');
+    try {
+      const res = await fetch('/api/auth/logout', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) {
+        closeLogoutModal();
+        showToast(data.message || data.error || 'Não foi possível desconectar.');
+        return;
+      }
+      closeLogoutModal();
+      state.repos = [];
+      state.filtered = [];
+      state.selected.clear();
+      state.lastToggledRepo = null;
+      render();
+      showToast(data.message || 'Conta desconectada com sucesso.');
+      await init();
+    } catch (err) {
+      closeLogoutModal();
+      showToast(`Erro ao desconectar: ${err.message}`);
+    } finally {
+      el.logoutModalConfirmBtn.disabled = false;
+      setButtonLabel(el.logoutModalConfirmBtn, 'Desconectar');
+    }
+  }
+
   el.loginBtn.addEventListener('click', openLoginModal);
+  if (el.logoutBtn) {
+    el.logoutBtn.addEventListener('click', openLogoutModal);
+  }
+  if (el.logoutModalCloseBtn) el.logoutModalCloseBtn.addEventListener('click', closeLogoutModal);
+  if (el.logoutModalCancelBtn) el.logoutModalCancelBtn.addEventListener('click', closeLogoutModal);
+  if (el.logoutModalConfirmBtn) el.logoutModalConfirmBtn.addEventListener('click', confirmLogout);
+  if (el.logoutModalBackdrop) {
+    el.logoutModalBackdrop.addEventListener('click', (e) => {
+      if (e.target === el.logoutModalBackdrop) closeLogoutModal();
+    });
+  }
   el.loginModalCloseBtn.addEventListener('click', closeLoginModal);
   el.loginModalCancelBtn.addEventListener('click', closeLoginModal);
   el.loginModalBackdrop.addEventListener('click', (e) => {

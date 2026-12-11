@@ -3,6 +3,7 @@ import {
   checkGhStatus,
   executeBulkAction,
   listRepos,
+  logoutGh,
 } from '../gh.js';
 import {
   filterAndSortRepos,
@@ -167,8 +168,8 @@ export async function startCliTui({ demo = false } = {}) {
       ? `${ANSI.cyan}[DEMO]${ANSI.reset}`
       : `${ANSI.green}[@${status.username}]${ANSI.reset}`;
     const dryTag = state.dryRun
-      ? `${ANSI.cyan}${ANSI.bold}DRY-RUN: ON${ANSI.reset}`
-      : `${ANSI.red}${ANSI.bold}DRY-RUN: OFF (REAL)${ANSI.reset}`;
+      ? `${ANSI.cyan}${ANSI.bold}SIMULAÇÃO: ON${ANSI.reset}`
+      : `${ANSI.red}${ANSI.bold}MODO REAL${ANSI.reset}`;
     const protTag = state.protectStarred
       ? `${ANSI.green}PROTEGER ⭐: ON${ANSI.reset}`
       : `${ANSI.yellow}PROTEGER ⭐: OFF${ANSI.reset}`;
@@ -303,7 +304,7 @@ export async function startCliTui({ demo = false } = {}) {
       out.push(`${ANSI.yellow}Digite para filtrar · Enter confirmar · Esc limpar busca${ANSI.reset}`);
     } else {
       out.push(
-        `${ANSI.dim}↑/↓ mover · Espaço marcar · a todos · c limpar · / buscar · f filtro · s ordem · d dry-run · p ⭐ · Enter ações · r recarregar · q sair${ANSI.reset}`
+        `${ANSI.dim}↑/↓ mover · Espaço marcar · a todos · c limpar · / buscar · f filtro · s ordem · d simulação · p ⭐ · Enter ações · r recarregar · l logout · q sair${ANSI.reset}`
       );
     }
 
@@ -506,7 +507,7 @@ export async function startCliTui({ demo = false } = {}) {
       } else if (str === 'd') {
         state.dryRun = !state.dryRun;
         state.notice = state.dryRun
-          ? 'Modo Dry-Run ativado (simulação segura).'
+          ? 'Modo simulação ativado (nenhuma alteração real).'
           : 'ATENÇÃO: Modo REAL ativado (comandos alterarão sua conta no GitHub).';
       } else if (str === 'p') {
         state.protectStarred = !state.protectStarred;
@@ -524,6 +525,37 @@ export async function startCliTui({ demo = false } = {}) {
         } catch (err) {
           state.notice = `Erro ao atualizar: ${err.message}`;
         } finally {
+          busy = false;
+        }
+      } else if (str === 'l') {
+        if (demo) {
+          state.notice = 'Logout não está disponível no modo demo.';
+        } else {
+          busy = true;
+          process.stdin.off('keypress', onKeypress);
+          process.stdin.setRawMode(false);
+          process.stdout.write(ANSI.showCursor + ANSI.clearScreen);
+
+          const answer = await promptLine(
+            `Deseja desconectar @${status.username || 'sua conta'} do gh CLI? (s/N): `
+          );
+          const yes = ['s', 'sim', 'y', 'yes'].includes(answer.trim().toLowerCase());
+
+          if (yes) {
+            const res = await logoutGh({ demo: false });
+            console.log(res.ok ? `${ANSI.green}${res.message}${ANSI.reset}` : `${ANSI.red}${res.message}${ANSI.reset}`);
+            if (res.ok) {
+              process.stdout.off('resize', onResize);
+              resolve();
+              return;
+            }
+          }
+
+          process.stdin.setRawMode(true);
+          process.stdin.resume();
+          process.stdin.on('keypress', onKeypress);
+          process.stdout.write(ANSI.hideCursor);
+          state.notice = yes ? 'Não foi possível desconectar.' : 'Logout cancelado.';
           busy = false;
         }
       } else if (key.name === 'return' || key.name === 'enter') {

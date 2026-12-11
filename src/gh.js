@@ -351,6 +351,83 @@ export async function loginWithToken(token) {
   });
 }
 
+export async function logoutGh({ demo = false } = {}) {
+  if (demo) {
+    return {
+      ok: false,
+      message: 'Logout não está disponível no modo demonstração.',
+    };
+  }
+
+  if (process.env.GH_TOKEN && String(process.env.GH_TOKEN).trim() !== '') {
+    return {
+      ok: false,
+      message:
+        'A autenticação atual vem da variável de ambiente GH_TOKEN. Remova GH_TOKEN do ambiente e reinicie para desconectar.',
+    };
+  }
+
+  const status = await checkGhStatus({ demo: false });
+  if (!status.installed) {
+    return { ok: false, message: 'GitHub CLI (gh) não encontrado no PATH.' };
+  }
+  if (!status.authenticated) {
+    return { ok: true, message: 'Nenhuma conta estava conectada.' };
+  }
+
+  const args = ['auth', 'logout', '-h', 'github.com'];
+  if (status.username) {
+    args.push('-u', status.username);
+  }
+
+  return new Promise((resolve) => {
+    const child = spawn('gh', args, {
+      env: buildGhEnv(),
+      windowsHide: true,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+
+    let combined = '';
+    child.stdout.on('data', (c) => {
+      combined += c.toString('utf8');
+    });
+    child.stderr.on('data', (c) => {
+      combined += c.toString('utf8');
+    });
+
+    child.on('error', (err) => {
+      resolve({
+        ok: false,
+        message: err.code === 'ENOENT' ? 'GitHub CLI (gh) não encontrado no PATH.' : err.message,
+      });
+    });
+
+    child.on('close', (code) => {
+      if (code === 0) {
+        resolve({
+          ok: true,
+          message: status.username
+            ? `Conta @${status.username} desconectada com sucesso.`
+            : 'Conta desconectada com sucesso.',
+        });
+      } else {
+        resolve({
+          ok: false,
+          message: combined.trim() || `Falha ao desconectar (código ${code}).`,
+        });
+      }
+    });
+
+    // Confirm interactive "Are you sure you want to log out? (Y/n)" prompt
+    try {
+      child.stdin.write('Y\n');
+      child.stdin.end();
+    } catch {
+      // ignore
+    }
+  });
+}
+
 export async function checkGhStatus({ demo = false } = {}) {
   if (demo) {
     return {
@@ -515,7 +592,7 @@ export async function executeBulkAction({
         ok: true,
         dryRun: true,
         command: spec.displayCommand,
-        message: `[DRY-RUN] Executaria: ${spec.displayCommand}`,
+        message: `[SIMULAÇÃO] Executaria: ${spec.displayCommand}`,
       };
       succeeded++;
       results.push(entry);

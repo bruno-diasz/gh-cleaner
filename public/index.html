@@ -51,22 +51,12 @@
       </a>
 
       <div class="nav__actions">
-        <div id="authBadge" class="status-pill status-pill--muted" aria-live="polite">
-          <span class="status-dot" aria-hidden="true"></span>
-          <span class="status-pill__text">Verificando gh CLI…</span>
-        </div>
-
-        <button id="loginBtn" class="btn btn--primary hidden" type="button">
-          <i class="ph-duotone ph-key btn__ph" aria-hidden="true"></i>
-          <span class="btn__label">Conectar GitHub</span>
-        </button>
-
         <button id="demoResetBtn" class="btn btn--secondary hidden" type="button" title="Restaurar repositórios de demonstração">
           <i class="ph-duotone ph-arrow-counter-clockwise btn__ph" aria-hidden="true"></i>
-          <span>Resetar demo</span>
+          <span class="btn__hide-xs">Resetar demo</span>
         </button>
 
-        <button id="refreshBtn" class="btn btn--secondary" type="button" aria-label="Atualizar lista de repositórios" title="Recarregar lista de repositórios">
+        <button id="refreshBtn" class="btn btn--secondary hidden" type="button" aria-label="Atualizar lista de repositórios" title="Recarregar lista de repositórios">
           <i class="ph-duotone ph-arrows-clockwise btn__ph" aria-hidden="true"></i>
           <span class="btn__hide-xs">Atualizar</span>
         </button>
@@ -74,20 +64,82 @@
         <button id="themeToggleBtn" class="btn btn--secondary btn--icon-only" type="button" aria-label="Alternar para modo escuro" title="Alternar modo claro / escuro">
           <i id="themeToggleIcon" class="ph-duotone ph-moon-stars btn__ph" aria-hidden="true"></i>
         </button>
+
+        <span id="navSep" class="nav__sep hidden" aria-hidden="true"></span>
+
+        <div id="authBadge" class="status-pill status-pill--muted hidden" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="status-pill__text">Verificando…</span>
+        </div>
+
+        <button id="exitDemoBtn" class="btn btn--secondary hidden" type="button" title="Voltar para o modo real com GitHub CLI">
+          <i class="ph-duotone ph-sign-out btn__ph" aria-hidden="true"></i>
+          <span class="btn__hide-xs">Sair do demo</span>
+        </button>
+
+        <button id="loginBtn" class="btn btn--primary hidden" type="button">
+          <i class="ph-duotone ph-key btn__ph" aria-hidden="true"></i>
+          <span class="btn__label">Habilitar delete_repo</span>
+        </button>
+
+        <button id="logoutBtn" class="btn btn--secondary hidden" type="button" aria-label="Sair da conta GitHub" title="Desconectar conta do GitHub CLI">
+          <i class="ph-duotone ph-sign-out btn__ph" aria-hidden="true"></i>
+          <span class="btn__hide-xs">Sair</span>
+        </button>
       </div>
     </div>
   </header>
 
   <main id="main" class="main">
     <div class="wrap">
-      <!-- Page header with one-time entrance -->
-      <section class="workspace-head" data-enter>
-        <div class="workspace-head__copy">
-          <h1 class="workspace-head__title">Repositórios GitHub</h1>
-          <p class="workspace-head__lead">
-            Filtre, simule e execute exclusão, arquivamento ou troca de visibilidade em lote via <code class="inline-code">gh</code> CLI.
+      <!-- Tela de entrada (exibida apenas quando desconectado ou sem gh CLI) -->
+      <section id="welcomeScreen" class="welcome hidden" data-enter>
+        <div class="welcome__card">
+          <svg class="welcome__mark" viewBox="0 0 64 64" width="44" height="44" fill="none" aria-hidden="true">
+            <rect x="6" y="12" width="23" height="23" rx="3" fill="var(--p-ink)" />
+            <rect x="10.5" y="17.5" width="14" height="2.6" rx="0.6" fill="var(--p-bg)" />
+            <rect x="10.5" y="22.8" width="9.5" height="2.1" rx="0.5" fill="var(--p-bg)" />
+            <rect x="6" y="38" width="23" height="23" rx="3" fill="var(--p-ink)" />
+            <rect x="10.5" y="43.5" width="14" height="2.6" rx="0.6" fill="var(--p-bg)" />
+            <rect x="10.5" y="48.8" width="9.5" height="2.1" rx="0.5" fill="var(--p-bg)" />
+            <rect x="32" y="38" width="23" height="23" rx="3" fill="var(--p-ink)" />
+            <rect x="36.5" y="43.5" width="14" height="2.6" rx="0.6" fill="var(--p-bg)" />
+            <rect x="36.5" y="48.8" width="9.5" height="2.1" rx="0.5" fill="var(--p-bg)" />
+            <rect x="35" y="9" width="23" height="23" rx="3" stroke="var(--p-accent)" stroke-width="2.4" stroke-dasharray="4.2 3.2" stroke-linecap="round" />
+            <polygon points="31.5,34.5 35.6,34.5 61.5,6.5 57.4,6.5" fill="var(--p-accent)" />
+          </svg>
+
+          <h1 id="welcomeTitle" class="welcome__title">Conecte sua conta GitHub</h1>
+          <p id="welcomeDesc" class="welcome__desc">
+            Filtre, simule e gerencie seus repositórios em lote usando o <code class="inline-code">gh</code> CLI local. Nenhuma credencial é salva fora do GitHub CLI.
           </p>
+
+          <div id="welcomeAlert" class="banner banner--danger hidden"></div>
+
+          <div class="welcome__actions">
+            <button id="welcomeLoginBtn" class="btn btn--primary btn--lg" type="button">
+              <i class="ph-duotone ph-key btn__ph" aria-hidden="true"></i>
+              <span>Conectar GitHub</span>
+            </button>
+            <button id="welcomeDemoBtn" class="btn btn--secondary btn--lg" type="button">
+              <i class="ph-duotone ph-flask btn__ph" aria-hidden="true"></i>
+              <span>Testar modo demo</span>
+            </button>
+          </div>
+
+          <ul class="welcome__highlights">
+            <li><i class="ph-duotone ph-flask" aria-hidden="true"></i> Modo simulação ligado por padrão</li>
+            <li><i class="ph-duotone ph-shield-star" aria-hidden="true"></i> Repositórios com estrelas protegidos</li>
+            <li><i class="ph-duotone ph-terminal-window" aria-hidden="true"></i> Comandos executados via gh CLI</li>
+          </ul>
         </div>
+      </section>
+
+      <!-- Workspace de listagem (exibido apenas quando conectado ou em modo demo) -->
+      <div id="workspaceView" class="hidden">
+      <!-- Compact workspace header -->
+      <section class="workspace-head" data-enter>
+        <h1 class="workspace-head__title">Repositórios</h1>
 
         <div class="safety-switches" aria-label="Controles de segurança">
           <label id="dryRunSwitch" class="switch-control" title="Simula os comandos gh sem alterar nada na sua conta do GitHub">
@@ -95,8 +147,8 @@
             <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
             <i class="ph-duotone ph-flask switch-icon" aria-hidden="true"></i>
             <span class="switch-meta">
-              <span class="switch-title">Dry-run</span>
-              <span id="dryRunSub" class="switch-sub">Apenas simular</span>
+              <span class="switch-title">Simulação</span>
+              <span id="dryRunSub" class="switch-sub">Sem alterar repos</span>
             </span>
           </label>
 
@@ -106,7 +158,7 @@
             <i class="ph-duotone ph-shield-star switch-icon" aria-hidden="true"></i>
             <span class="switch-meta">
               <span class="switch-title">Proteger estrelas</span>
-              <span class="switch-sub">Travar repos &gt; 0 ★</span>
+              <span class="switch-sub">Repos com estrelas</span>
             </span>
           </label>
         </div>
@@ -137,7 +189,7 @@
           <strong class="metric__value" id="statArchived">—</strong>
         </div>
         <div class="metric">
-          <span class="metric__label"><i class="ph-duotone ph-hard-drives metric__icon" aria-hidden="true"></i> Tamanho selecionado</span>
+          <span class="metric__label"><i class="ph-duotone ph-hard-drives metric__icon" aria-hidden="true"></i> Tam. selecionado</span>
           <strong class="metric__value" id="statSelectedSize">0 KB</strong>
         </div>
       </section>
@@ -254,6 +306,7 @@
           </tbody>
         </table>
       </section>
+      </div>
     </div>
   </main>
 
@@ -308,8 +361,12 @@
         <div class="modal-repo-list" id="modalRepoList"></div>
 
         <div id="deleteConfirmBox" class="confirm-box hidden">
-          <label for="deleteConfirmInput">
-            Para confirmar a exclusão permanente, digite <strong>APAGAR</strong>:
+          <label class="confirm-label" for="deleteConfirmInput">
+            <span>Para confirmar a exclusão permanente, digite</span>
+            <button id="copyDeleteWordBtn" class="copy-token" type="button" aria-label="Copiar palavra APAGAR" title="Clique para copiar APAGAR">
+              <span>APAGAR</span>
+              <i class="ph-duotone ph-copy copy-token__icon" aria-hidden="true"></i>
+            </button>
           </label>
           <input
             type="text"
@@ -403,6 +460,34 @@
 
       <div class="modal-footer">
         <button id="loginModalCancelBtn" class="btn btn--secondary" type="button">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de confirmação de logout -->
+  <div id="logoutModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="logoutModalTitle">
+    <div class="modal modal--sm">
+      <div class="modal-header">
+        <h2 id="logoutModalTitle">Desconectar conta</h2>
+        <button id="logoutModalCloseBtn" class="icon-btn" type="button" aria-label="Fechar janela">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p id="logoutModalSummary" class="modal-summary">
+          Deseja desconectar sua conta do GitHub CLI?
+        </p>
+      </div>
+
+      <div class="modal-footer">
+        <button id="logoutModalCancelBtn" class="btn btn--secondary" type="button">Cancelar</button>
+        <button id="logoutModalConfirmBtn" class="btn btn--danger" type="button">
+          <i class="ph-duotone ph-sign-out btn__ph" aria-hidden="true"></i>
+          <span class="btn__label">Desconectar</span>
+        </button>
       </div>
     </div>
   </div>

@@ -97,7 +97,7 @@ test('executeBulkAction supports dry-run and demo mutations', async () => {
   });
   assert.equal(dryReport.succeeded, 1);
   assert.equal(dryReport.failed, 0);
-  assert.match(dryReport.results[0].message, /\[DRY-RUN\]/);
+  assert.match(dryReport.results[0].message, /\[SIMULAÇÃO\]/);
 
   // Still present after dry-run
   const afterDry = await listRepos({ demo: true });

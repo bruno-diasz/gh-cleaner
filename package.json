@@ -1,0 +1,36 @@
+{
+  "name": "gh-cleaner",
+  "version": "1.0.0",
+  "description": "Ferramenta visual (Web + CLI) para gerenciar e limpar múltiplos repositórios do GitHub usando o GitHub CLI (gh).",
+  "type": "module",
+  "bin": {
+    "gh-cleaner": "./bin/gh-cleaner.js"
+  },
+  "scripts": {
+    "start": "node bin/gh-cleaner.js",
+    "web": "node bin/gh-cleaner.js web",
+    "cli": "node bin/gh-cleaner.js cli",
+    "demo:web": "node bin/gh-cleaner.js web --demo",
+    "demo:cli": "node bin/gh-cleaner.js cli --demo",
+    "gh:login": "gh auth login -h github.com -p https -w -s delete_repo",
+    "docker:login": "docker compose run --rm login",
+    "docker:web": "docker compose up --build web",
+    "docker:cli": "docker compose run --rm cli",
+    "docker:demo:web": "docker compose --profile demo up --build demo",
+    "docker:demo:cli": "docker compose run --rm cli cli --demo",
+    "docker:down": "docker compose down",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "github",
+    "gh-cli",
+    "cleaner",
+    "repositories",
+    "tui",
+    "web-ui"
+  ],
+  "license": "MIT"
+}

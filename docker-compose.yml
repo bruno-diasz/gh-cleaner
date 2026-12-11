@@ -1,0 +1,48 @@
+services:
+  web:
+    build: .
+    image: gh-cleaner:latest
+    ports:
+      - "127.0.0.1:3847:3847"
+    environment:
+      - GH_TOKEN
+    volumes:
+      - gh-config:/home/node/.config/gh
+    command: ["web"]
+
+  cli:
+    build: .
+    image: gh-cleaner:latest
+    profiles: ["cli"]
+    stdin_open: true
+    tty: true
+    environment:
+      - GH_TOKEN
+    volumes:
+      - gh-config:/home/node/.config/gh
+    command: ["cli"]
+
+  login:
+    build: .
+    image: gh-cleaner:latest
+    profiles: ["login"]
+    stdin_open: true
+    tty: true
+    environment:
+      - GH_BROWSER=echo
+      - BROWSER=echo
+    volumes:
+      - gh-config:/home/node/.config/gh
+    entrypoint: ["gh"]
+    command: ["auth", "login", "-h", "github.com", "-p", "https", "-w", "-s", "delete_repo"]
+
+  demo:
+    build: .
+    image: gh-cleaner:latest
+    profiles: ["demo"]
+    ports:
+      - "127.0.0.1:3847:3847"
+    command: ["web", "--demo"]
+
+volumes:
+  gh-config:

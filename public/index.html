@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-type="software" data-radius="sharp" data-buttons="solid" data-motion>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="page-type" content="software" />
+  <meta name="site-kind" content="software" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="description" content="Ferramenta visual para filtrar, arquivar, alterar visibilidade e apagar múltiplos repositórios do GitHub usando o gh CLI." />
+  <title>GH Cleaner — Gerenciamento em massa de repositórios GitHub</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/duotone/style.css" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('gh-cleaner-theme');
+        var theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
+</head>
+<body>
+  <!-- brand: Repo Cards mark · Coral Industrial (#e5481b / #ff6638) · Geist + Geist Mono · radius sharp -->
+  <header class="nav" role="banner">
+    <div class="wrap nav__inner">
+      <a class="skip-link" href="#main">Ir para o conteúdo</a>
+
+      <a class="brand" href="#main" aria-label="GH Cleaner início">
+        <svg class="brand__mark" viewBox="0 0 64 64" width="26" height="26" fill="none" aria-hidden="true">
+          <rect x="6" y="12" width="23" height="23" rx="3" fill="var(--p-ink)" />
+          <rect x="10.5" y="17.5" width="14" height="2.6" rx="0.6" fill="var(--p-bg)" />
+          <rect x="10.5" y="22.8" width="9.5" height="2.1" rx="0.5" fill="var(--p-bg)" />
+          <rect x="6" y="38" width="23" height="23" rx="3" fill="var(--p-ink)" />
+          <rect x="10.5" y="43.5" width="14" height="2.6" rx="0.6" fill="var(--p-bg)" />
+          <rect x="10.5" y="48.8" width="9.5" height="2.1" rx="0.5" fill="var(--p-bg)" />
+          <rect x="32" y="38" width="23" height="23" rx="3" fill="var(--p-ink)" />
+          <rect x="36.5" y="43.5" width="14" height="2.6" rx="0.6" fill="var(--p-bg)" />
+          <rect x="36.5" y="48.8" width="9.5" height="2.1" rx="0.5" fill="var(--p-bg)" />
+          <rect x="35" y="9" width="23" height="23" rx="3" stroke="var(--p-accent)" stroke-width="2.4" stroke-dasharray="4.2 3.2" stroke-linecap="round" />
+          <polygon points="31.5,34.5 35.6,34.5 61.5,6.5 57.4,6.5" fill="var(--p-accent)" />
+        </svg>
+        <span class="brand__name">GH Cleaner</span>
+      </a>
+
+      <div class="nav__actions">
+        <div id="authBadge" class="status-pill status-pill--muted" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="status-pill__text">Verificando gh CLI…</span>
+        </div>
+
+        <button id="loginBtn" class="btn btn--primary hidden" type="button">
+          <i class="ph-duotone ph-key btn__ph" aria-hidden="true"></i>
+          <span class="btn__label">Conectar GitHub</span>
+        </button>
+
+        <button id="demoResetBtn" class="btn btn--secondary hidden" type="button" title="Restaurar repositórios de demonstração">
+          <i class="ph-duotone ph-arrow-counter-clockwise btn__ph" aria-hidden="true"></i>
+          <span>Resetar demo</span>
+        </button>
+
+        <button id="refreshBtn" class="btn btn--secondary" type="button" aria-label="Atualizar lista de repositórios" title="Recarregar lista de repositórios">
+          <i class="ph-duotone ph-arrows-clockwise btn__ph" aria-hidden="true"></i>
+          <span class="btn__hide-xs">Atualizar</span>
+        </button>
+
+        <button id="themeToggleBtn" class="btn btn--secondary btn--icon-only" type="button" aria-label="Alternar para modo escuro" title="Alternar modo claro / escuro">
+          <i id="themeToggleIcon" class="ph-duotone ph-moon-stars btn__ph" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="main">
+    <div class="wrap">
+      <!-- Page header with one-time entrance -->
+      <section class="workspace-head" data-enter>
+        <div class="workspace-head__copy">
+          <h1 class="workspace-head__title">Repositórios GitHub</h1>
+          <p class="workspace-head__lead">
+            Filtre, simule e execute exclusão, arquivamento ou troca de visibilidade em lote via <code class="inline-code">gh</code> CLI.
+          </p>
+        </div>
+
+        <div class="safety-switches" aria-label="Controles de segurança">
+          <label id="dryRunSwitch" class="switch-control" title="Simula os comandos gh sem alterar nada na sua conta do GitHub">
+            <input type="checkbox" id="dryRunToggle" checked />
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+            <i class="ph-duotone ph-flask switch-icon" aria-hidden="true"></i>
+            <span class="switch-meta">
+              <span class="switch-title">Dry-run</span>
+              <span id="dryRunSub" class="switch-sub">Apenas simular</span>
+            </span>
+          </label>
+
+          <label class="switch-control" title="Bloqueia a seleção de repositórios com estrelas para evitar exclusão acidental">
+            <input type="checkbox" id="protectStarredToggle" checked />
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+            <i class="ph-duotone ph-shield-star switch-icon" aria-hidden="true"></i>
+            <span class="switch-meta">
+              <span class="switch-title">Proteger estrelas</span>
+              <span class="switch-sub">Travar repos &gt; 0 ★</span>
+            </span>
+          </label>
+        </div>
+      </section>
+
+      <div id="statusBanner" class="banner hidden" role="status"></div>
+
+      <!-- Single flat hairline metrics strip -->
+      <section class="metrics-strip" id="statsGrid" aria-label="Resumo dos repositórios" data-enter>
+        <div class="metric">
+          <span class="metric__label"><i class="ph-duotone ph-folders metric__icon" aria-hidden="true"></i> Total</span>
+          <strong class="metric__value" id="statTotal">—</strong>
+        </div>
+        <div class="metric">
+          <span class="metric__label"><i class="ph-duotone ph-funnel metric__icon" aria-hidden="true"></i> Visíveis</span>
+          <strong class="metric__value" id="statFiltered">—</strong>
+        </div>
+        <div class="metric metric--accent">
+          <span class="metric__label"><i class="ph-duotone ph-check-square metric__icon" aria-hidden="true"></i> Selecionados</span>
+          <strong class="metric__value" id="statSelected">0</strong>
+        </div>
+        <div class="metric">
+          <span class="metric__label"><i class="ph-duotone ph-git-fork metric__icon" aria-hidden="true"></i> Forks</span>
+          <strong class="metric__value" id="statForks">—</strong>
+        </div>
+        <div class="metric">
+          <span class="metric__label"><i class="ph-duotone ph-archive-box metric__icon" aria-hidden="true"></i> Arquivados</span>
+          <strong class="metric__value" id="statArchived">—</strong>
+        </div>
+        <div class="metric">
+          <span class="metric__label"><i class="ph-duotone ph-hard-drives metric__icon" aria-hidden="true"></i> Tamanho selecionado</span>
+          <strong class="metric__value" id="statSelectedSize">0 KB</strong>
+        </div>
+      </section>
+
+      <!-- Filter & search toolbar -->
+      <section class="toolbar" aria-label="Filtros e ordenação">
+        <div class="toolbar__row">
+          <div class="search-field">
+            <i class="ph-duotone ph-magnifying-glass search-field__icon" aria-hidden="true"></i>
+            <input
+              type="search"
+              id="searchInput"
+              class="input search-field__input"
+              placeholder="Buscar por nome, descrição ou linguagem…"
+              autocomplete="off"
+              aria-label="Buscar repositórios (atalho barra)"
+            />
+            <kbd id="searchKbd" class="search-kbd" aria-hidden="true">/</kbd>
+          </div>
+
+          <div class="toolbar__selects">
+            <select id="visibilityFilter" class="select" aria-label="Filtrar por visibilidade">
+              <option value="all">Visibilidade: todas</option>
+              <option value="public">Públicos</option>
+              <option value="private">Privados</option>
+            </select>
+
+            <select id="inactivityFilter" class="select" aria-label="Filtrar por inatividade">
+              <option value="all">Atividade: qualquer</option>
+              <option value="3m">Inativos &gt; 3 meses</option>
+              <option value="6m">Inativos &gt; 6 meses</option>
+              <option value="1y">Inativos &gt; 1 ano</option>
+              <option value="2y">Inativos &gt; 2 anos</option>
+            </select>
+
+            <select id="sortSelect" class="select" aria-label="Ordenar repositórios">
+              <option value="pushed:desc">Último push (recente)</option>
+              <option value="pushed:asc">Último push (antigo)</option>
+              <option value="size:desc">Tamanho (maior)</option>
+              <option value="size:asc">Tamanho (menor)</option>
+              <option value="stars:desc">Estrelas (maior)</option>
+              <option value="stars:asc">Estrelas (menor)</option>
+              <option value="name:asc">Nome (A–Z)</option>
+              <option value="name:desc">Nome (Z–A)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="toolbar__subrow">
+          <div class="toolbar__left-group">
+            <div class="segmented" role="group" aria-label="Filtro rápido por tipo">
+              <button class="chip active" type="button" data-type="all">Todos</button>
+              <button class="chip" type="button" data-type="forks">Forks</button>
+              <button class="chip" type="button" data-type="sources">Originais</button>
+              <button class="chip" type="button" data-type="archived">Arquivados</button>
+              <button class="chip" type="button" data-type="active">Ativos</button>
+            </div>
+
+            <button id="clearFiltersBtn" class="btn btn--secondary btn--compact hidden" type="button">
+              <i class="ph-duotone ph-x-circle btn__ph" aria-hidden="true"></i>
+              <span>Limpar filtros</span>
+            </button>
+          </div>
+
+          <div class="selection-links">
+            <span class="shift-hint" title="Dica: use Shift + clique para selecionar vários repositórios de uma vez">Shift+clique para intervalo</span>
+            <span class="sep shift-hint" aria-hidden="true">·</span>
+            <button id="selectAllFilteredBtn" class="link-btn" type="button">Selecionar visíveis</button>
+            <span class="sep" aria-hidden="true">/</span>
+            <button id="clearSelectionBtn" class="link-btn" type="button">Limpar seleção</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Repository table -->
+      <section class="table-frame" aria-label="Lista de repositórios">
+        <table class="repo-table">
+          <thead>
+            <tr>
+              <th class="col-check">
+                <input type="checkbox" id="masterCheckbox" class="checkbox" aria-label="Selecionar todos os repositórios visíveis" />
+              </th>
+              <th aria-sort="none">
+                <button class="sort-header" type="button" data-sort="name">
+                  <span>Repositório</span>
+                  <i class="ph-duotone ph-caret-up-down sort-header__icon" aria-hidden="true"></i>
+                </button>
+              </th>
+              <th>Linguagem</th>
+              <th class="col-num" aria-sort="none">
+                <button class="sort-header" type="button" data-sort="stars">
+                  <span>Estrelas</span>
+                  <i class="ph-duotone ph-caret-up-down sort-header__icon" aria-hidden="true"></i>
+                </button>
+              </th>
+              <th class="col-num" aria-sort="none">
+                <button class="sort-header" type="button" data-sort="size">
+                  <span>Tamanho</span>
+                  <i class="ph-duotone ph-caret-up-down sort-header__icon" aria-hidden="true"></i>
+                </button>
+              </th>
+              <th class="col-date" aria-sort="descending">
+                <button class="sort-header is-active" type="button" data-sort="pushed">
+                  <span>Último push</span>
+                  <i class="ph-duotone ph-caret-down sort-header__icon" aria-hidden="true"></i>
+                </button>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="repoTableBody">
+            <tr>
+              <td colspan="6" class="empty-cell">Carregando repositórios…</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+
+  <!-- Inverse command dock when 1+ repos selected -->
+  <footer id="bulkBar" class="bulk-dock hidden" role="region" aria-label="Ações em massa">
+    <div class="wrap bulk-dock__inner">
+      <div class="bulk-dock__info">
+        <strong id="bulkCount" class="bulk-dock__count">0 selecionados</strong>
+        <span id="bulkModeBadge" class="dock-badge dock-badge--dry">Modo simulação</span>
+      </div>
+      <div class="bulk-actions">
+        <button class="btn btn--dock" type="button" data-action="archive">
+          <i class="ph-duotone ph-archive-box btn__ph" aria-hidden="true"></i>
+          <span class="btn__label">Arquivar</span>
+        </button>
+        <button class="btn btn--dock" type="button" data-action="unarchive">
+          <i class="ph-duotone ph-tray-arrow-up btn__ph" aria-hidden="true"></i>
+          <span class="btn__label">Desarquivar</span>
+        </button>
+        <button class="btn btn--dock" type="button" data-action="make-private">
+          <i class="ph-duotone ph-lock-simple btn__ph" aria-hidden="true"></i>
+          <span class="btn__label">Tornar privado</span>
+        </button>
+        <button class="btn btn--dock" type="button" data-action="make-public">
+          <i class="ph-duotone ph-globe-hemisphere-west btn__ph" aria-hidden="true"></i>
+          <span class="btn__label">Tornar público</span>
+        </button>
+        <button class="btn btn--danger" type="button" data-action="delete">
+          <i class="ph-duotone ph-trash btn__ph" aria-hidden="true"></i>
+          <span class="btn__label">Apagar selecionados</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal de confirmação e resultados -->
+  <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Confirmar ação</h2>
+        <button id="modalCloseBtn" class="icon-btn" type="button" aria-label="Fechar janela">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p id="modalSummary" class="modal-summary"></p>
+        <div id="modalWarning" class="banner banner--danger hidden"></div>
+
+        <div class="modal-repo-list" id="modalRepoList"></div>
+
+        <div id="deleteConfirmBox" class="confirm-box hidden">
+          <label for="deleteConfirmInput">
+            Para confirmar a exclusão permanente, digite <strong>APAGAR</strong>:
+          </label>
+          <input
+            type="text"
+            id="deleteConfirmInput"
+            class="input"
+            placeholder="APAGAR"
+            autocomplete="off"
+          />
+        </div>
+
+        <div id="progressWrap" class="progress-wrap hidden" aria-live="polite">
+          <div class="progress-head">
+            <span id="progressLabel">Processando 0/0…</span>
+            <span id="progressPercent" class="progress-pct">0%</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="progressBarFill" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <div id="executionResults" class="results-box hidden"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="modalCancelBtn" class="btn btn--secondary" type="button">Cancelar</button>
+        <button id="modalConfirmBtn" class="btn btn--danger" type="button">Executar ação</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de login simplificado do GitHub CLI -->
+  <div id="loginModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="loginModalTitle">Conectar conta GitHub</h2>
+        <button id="loginModalCloseBtn" class="icon-btn" type="button" aria-label="Fechar janela">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="login-section">
+          <h3>Login pelo navegador (recomendado)</h3>
+          <p class="modal-summary">
+            Gera um código único via <code class="inline-code">gh</code> já com permissão <code class="inline-code">delete_repo</code>. Copie o código e autorize no GitHub.
+          </p>
+          <div>
+            <button id="startDeviceLoginBtn" class="btn btn--primary" type="button">Gerar código de login</button>
+          </div>
+
+          <div id="deviceCodeBox" class="device-box hidden">
+            <div class="device-code-row">
+              <code id="deviceCodeValue" class="device-code">----</code>
+              <button id="copyDeviceCodeBtn" class="btn btn--secondary" type="button">
+                <i class="ph-duotone ph-copy btn__ph" aria-hidden="true"></i>
+                <span class="btn__label">Copiar código</span>
+              </button>
+              <a id="deviceCodeLink" class="btn btn--primary" href="https://github.com/login/device" target="_blank" rel="noopener noreferrer">
+                <span>Abrir GitHub</span>
+                <i class="ph-duotone ph-arrow-square-out btn__ph" aria-hidden="true"></i>
+              </a>
+            </div>
+            <div id="deviceLoginStatus" class="device-status">Aguardando autorização no GitHub…</div>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="login-section">
+          <h3>Usar Personal Access Token</h3>
+          <p class="modal-summary">
+            Prefere autenticar com token?
+            <a class="link" href="https://github.com/settings/tokens/new?scopes=repo,delete_repo&description=gh-cleaner" target="_blank" rel="noopener noreferrer">Criar token com escopos repo e delete_repo ↗</a>
+          </p>
+          <div class="token-row">
+            <input
+              type="password"
+              id="tokenInput"
+              class="input token-input"
+              placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
+              autocomplete="off"
+              aria-label="Personal Access Token do GitHub"
+            />
+            <button id="tokenLoginBtn" class="btn btn--secondary" type="button">Conectar token</button>
+          </div>
+          <div id="tokenLoginStatus" class="device-status hidden"></div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="loginModalCancelBtn" class="btn btn--secondary" type="button">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de feedback discreto (ex: clique em repo protegido) -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite">
+    <i class="ph-duotone ph-shield-star toast__icon" aria-hidden="true"></i>
+    <span id="toastText" class="toast__text"></span>
+    <button id="toastActionBtn" class="toast__action hidden" type="button"></button>
+    <button id="toastCloseBtn" class="toast__close" type="button" aria-label="Fechar aviso">
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 4l8 8M12 4l-8 8" />
+      </svg>
+    </button>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

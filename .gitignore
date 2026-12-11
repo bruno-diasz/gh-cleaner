@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Environment & logs
+.env
+.env.*
+*.log
+coverage/
+
+# Local AI skills & tooling state (not part of the app)
+.agents/
+.taste-skill/
+skills-lock.json
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini

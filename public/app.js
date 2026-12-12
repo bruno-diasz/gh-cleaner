@@ -16,7 +16,35 @@
     pendingRepos: [],
     lastToggledRepo: null,
     isExecuting: false,
+    viewMode: 'table',
+    onlyRecommended: false,
+    showDismissedRecs: false,
+    dismissedRecs: new Set(),
   };
+
+  function loadDismissedRecs() {
+    try {
+      const raw = localStorage.getItem('gh-cleaner-dismissed-recs');
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) {
+        state.dismissedRecs = new Set(parsed.filter((item) => typeof item === 'string'));
+      }
+    } catch {
+      state.dismissedRecs = new Set();
+    }
+  }
+
+  function saveDismissedRecs() {
+    try {
+      localStorage.setItem('gh-cleaner-dismissed-recs', JSON.stringify(Array.from(state.dismissedRecs)));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  function isRecommended(repo) {
+    return Boolean(repo?.recommendation) && !state.dismissedRecs.has(repo.nameWithOwner);
+  }
 
   const INACTIVITY_MONTHS = { all: 0, '3m': 3, '6m': 6, '1y': 12, '2y': 24 };
 
@@ -135,16 +163,25 @@
     statSelectedSize: document.getElementById('statSelectedSize'),
     searchInput: document.getElementById('searchInput'),
     searchKbd: document.getElementById('searchKbd'),
-    visibilityFilter: document.getElementById('visibilityFilter'),
-    inactivityFilter: document.getElementById('inactivityFilter'),
+    recommendedToggleBtn: document.getElementById('recommendedToggleBtn'),
+    recommendedCountBadge: document.getElementById('recommendedCountBadge'),
+    filtersToggleBtn: document.getElementById('filtersToggleBtn'),
+    filtersPanel: document.getElementById('filtersPanel'),
+    activeFiltersBadge: document.getElementById('activeFiltersBadge'),
     sortSelect: document.getElementById('sortSelect'),
     sortHeaders: Array.from(document.querySelectorAll('.sort-header[data-sort]')),
     chips: Array.from(document.querySelectorAll('.chip[data-type]')),
+    visibilityChips: Array.from(document.querySelectorAll('.chip[data-visibility]')),
+    inactivityChips: Array.from(document.querySelectorAll('.chip[data-inactivity]')),
     clearFiltersBtn: document.getElementById('clearFiltersBtn'),
+    toggleDismissedBtn: document.getElementById('toggleDismissedBtn'),
     selectAllFilteredBtn: document.getElementById('selectAllFilteredBtn'),
     clearSelectionBtn: document.getElementById('clearSelectionBtn'),
     masterCheckbox: document.getElementById('masterCheckbox'),
+    tableFrame: document.getElementById('tableFrame'),
     repoTableBody: document.getElementById('repoTableBody'),
+    repoGrid: document.getElementById('repoGrid'),
+    viewToggleBtns: Array.from(document.querySelectorAll('.view-toggle__btn[data-view]')),
     bulkBar: document.getElementById('bulkBar'),
     bulkCount: document.getElementById('bulkCount'),
     bulkModeBadge: document.getElementById('bulkModeBadge'),
@@ -268,23 +305,93 @@
     toastTimer = setTimeout(hideToast, durationMs);
   }
 
+  function countPanelFilters() {
+    let n = 0;
+    if (state.type !== 'all') n++;
+    if (state.visibility !== 'all') n++;
+    if (state.inactivity !== 'all') n++;
+    return n;
+  }
+
   function hasActiveFilters() {
-    return (
-      state.search.trim() !== '' ||
-      state.visibility !== 'all' ||
-      state.inactivity !== 'all' ||
-      state.type !== 'all'
-    );
+    return state.search.trim() !== '' || state.onlyRecommended || countPanelFilters() > 0;
   }
 
   function renderFilterIndicators() {
     const active = hasActiveFilters();
+    const panelCount = countPanelFilters();
+    const recommendedTotal = state.repos.filter((r) => isRecommended(r)).length;
+    const dismissedInList = state.repos.filter(
+      (r) => Boolean(r.recommendation) && state.dismissedRecs.has(r.nameWithOwner)
+    ).length;
     if (el.clearFiltersBtn) {
       el.clearFiltersBtn.classList.toggle('hidden', !active);
+    }
+    if (el.toggleDismissedBtn) {
+      const showBtn = state.onlyRecommended && dismissedInList > 0;
+      el.toggleDismissedBtn.classList.toggle('hidden', !showBtn);
+      if (showBtn) {
+        el.toggleDismissedBtn.classList.toggle('is-active', state.showDismissedRecs);
+        el.toggleDismissedBtn.setAttribute('aria-pressed', String(state.showDismissedRecs));
+        setButtonLabel(
+          el.toggleDismissedBtn,
+          state.showDismissedRecs
+            ? `Voltar às sugestões`
+            : `Ver ignorados (${dismissedInList})`
+        );
+      } else {
+        state.showDismissedRecs = false;
+      }
+    }
+    if (el.activeFiltersBadge) {
+      el.activeFiltersBadge.textContent = String(panelCount);
+      el.activeFiltersBadge.classList.toggle('hidden', panelCount === 0);
+    }
+    if (el.filtersToggleBtn) {
+      el.filtersToggleBtn.classList.toggle('has-active', panelCount > 0);
+    }
+    if (el.recommendedCountBadge) {
+      el.recommendedCountBadge.textContent = String(recommendedTotal);
+      el.recommendedCountBadge.classList.toggle('hidden', recommendedTotal === 0);
+    }
+    if (el.recommendedToggleBtn) {
+      el.recommendedToggleBtn.classList.toggle('is-active', state.onlyRecommended);
+      el.recommendedToggleBtn.setAttribute('aria-pressed', String(state.onlyRecommended));
+      el.recommendedToggleBtn.disabled =
+        recommendedTotal === 0 && dismissedInList === 0 && !state.onlyRecommended;
     }
     if (el.searchKbd) {
       el.searchKbd.classList.toggle('hidden', state.search.length > 0);
     }
+  }
+
+  function dismissRecommendation(repoKey) {
+    if (!repoKey) return;
+    state.dismissedRecs.add(repoKey);
+    saveDismissedRecs();
+    applyFilters();
+    showToast(`${repoKey} removido das sugestões.`, {
+      actionLabel: 'Desfazer',
+      onAction: () => {
+        state.dismissedRecs.delete(repoKey);
+        saveDismissedRecs();
+        hideToast();
+        applyFilters();
+      },
+    });
+  }
+
+  function restoreSingleRecommendation(repoKey) {
+    if (!repoKey) return;
+    state.dismissedRecs.delete(repoKey);
+    saveDismissedRecs();
+    const remainingDismissed = state.repos.filter(
+      (r) => Boolean(r.recommendation) && state.dismissedRecs.has(r.nameWithOwner)
+    ).length;
+    if (remainingDismissed === 0) {
+      state.showDismissedRecs = false;
+    }
+    applyFilters();
   }
 
   function resetAllFilters() {
@@ -292,10 +399,12 @@
     state.visibility = 'all';
     state.inactivity = 'all';
     state.type = 'all';
+    state.onlyRecommended = false;
+    state.showDismissedRecs = false;
     el.searchInput.value = '';
-    el.visibilityFilter.value = 'all';
-    el.inactivityFilter.value = 'all';
     el.chips.forEach((c) => c.classList.toggle('active', c.dataset.type === 'all'));
+    el.visibilityChips.forEach((c) => c.classList.toggle('active', c.dataset.visibility === 'all'));
+    el.inactivityChips.forEach((c) => c.classList.toggle('active', c.dataset.inactivity === 'all'));
     applyFilters();
   }
 
@@ -332,9 +441,9 @@
       if (icon) {
         icon.className = active
           ? state.sortDir === 'asc'
-            ? 'ph-duotone ph-caret-up sort-header__icon'
-            : 'ph-duotone ph-caret-down sort-header__icon'
-          : 'ph-duotone ph-caret-up-down sort-header__icon';
+            ? 'ph ph-caret-up sort-header__icon'
+            : 'ph ph-caret-down sort-header__icon'
+          : 'ph ph-caret-up-down sort-header__icon';
       }
     });
   }
@@ -400,6 +509,11 @@
         const lang = (repo.primaryLanguage?.name || '').toLowerCase();
         if (!name.includes(q) && !desc.includes(q) && !lang.includes(q)) return false;
       }
+      if (state.onlyRecommended) {
+        if (!repo.recommendation) return false;
+        const isDismissed = state.dismissedRecs.has(repo.nameWithOwner);
+        if (state.showDismissedRecs ? !isDismissed : isDismissed) return false;
+      }
       if (state.visibility === 'private' && !repo.isPrivate) return false;
       if (state.visibility === 'public' && repo.isPrivate) return false;
       if (state.type === 'forks' && !repo.isFork) return false;
@@ -416,6 +530,13 @@
 
     const dir = state.sortDir === 'asc' ? 1 : -1;
     list.sort((a, b) => {
+      if (state.onlyRecommended) {
+        const aDismissed = state.dismissedRecs.has(a.nameWithOwner) ? 1 : 0;
+        const bDismissed = state.dismissedRecs.has(b.nameWithOwner) ? 1 : 0;
+        if (aDismissed !== bDismissed) return aDismissed - bDismissed;
+        const scoreCmp = (b.recommendation?.score || 0) - (a.recommendation?.score || 0);
+        if (scoreCmp !== 0) return scoreCmp;
+      }
       let cmp = 0;
       if (state.sortBy === 'name') {
         cmp = (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' });
@@ -470,8 +591,8 @@
     if (el.themeToggleIcon && el.themeToggleBtn) {
       el.themeToggleIcon.className =
         next === 'dark'
-          ? 'ph-duotone ph-sun-dim btn__ph'
-          : 'ph-duotone ph-moon-stars btn__ph';
+          ? 'ph ph-sun-dim btn__ph'
+          : 'ph ph-moon-stars btn__ph';
       const label = next === 'dark' ? 'Alternar para modo claro' : 'Alternar para modo escuro';
       el.themeToggleBtn.setAttribute('aria-label', label);
       el.themeToggleBtn.setAttribute('title', label);
@@ -517,23 +638,84 @@
     });
   }
 
-  function renderTable() {
-    if (state.filtered.length === 0) {
-      const clearAction = hasActiveFilters()
-        ? ' <button type="button" class="link-btn" id="inlineClearFiltersBtn">Limpar filtros</button>'
-        : '';
-      el.repoTableBody.innerHTML = `
-        <tr>
-          <td colspan="6" class="empty-cell">Nenhum repositório encontrado com os filtros atuais.${clearAction}</td>
-        </tr>
+  function renderRecommendationAction(repo) {
+    if (!state.onlyRecommended || !repo.recommendation) return '';
+    const key = escapeHtml(repo.nameWithOwner);
+    const dismissed = state.dismissedRecs.has(repo.nameWithOwner);
+    if (dismissed) {
+      return `
+        <button type="button" class="rec-action-btn rec-action-btn--restore" data-restore-rec="${key}" title="Voltar este repositório para as sugestões" aria-label="Restaurar sugestão para ${key}">
+          <i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i>
+          <span>Restaurar</span>
+        </button>
       `;
-      const inlineBtn = document.getElementById('inlineClearFiltersBtn');
-      if (inlineBtn) inlineBtn.addEventListener('click', resetAllFilters);
+    }
+    return `
+      <button type="button" class="rec-action-btn" data-dismiss-rec="${key}" title="Ignorar esta sugestão" aria-label="Ignorar sugestão para ${key}">
+        <i class="ph ph-eye-slash" aria-hidden="true"></i>
+        <span>Ignorar</span>
+      </button>
+    `;
+  }
+
+  function renderRecommendationBadge(repo) {
+    if (!state.onlyRecommended) return '';
+    const rec = repo.recommendation;
+    if (!rec || !Array.isArray(rec.reasons) || rec.reasons.length === 0) return '';
+    const dismissed = state.dismissedRecs.has(repo.nameWithOwner);
+    const actionLabel = dismissed
+      ? 'Ignorado'
+      : rec.suggestedAction === 'archive'
+        ? 'Sugerido arquivar'
+        : 'Sugerido limpar';
+    return `
+      <div class="rec-reason ${dismissed ? 'rec-reason--dismissed' : ''}">
+        <i class="ph ${dismissed ? 'ph-eye-slash' : 'ph-lightbulb'} rec-reason__icon" aria-hidden="true"></i>
+        <span class="rec-reason__text"><strong>${actionLabel}:</strong> ${escapeHtml(rec.reasons.join(' · '))}</span>
+      </div>
+    `;
+  }
+
+  function buildRepoTags(repo, prot) {
+    const tags = [];
+    tags.push(
+      repo.isPrivate
+        ? '<span class="mini-tag mini-tag--private"><i class="ph ph-lock-simple tag__icon" aria-hidden="true"></i>Privado</span>'
+        : '<span class="mini-tag"><i class="ph ph-globe-hemisphere-west tag__icon" aria-hidden="true"></i>Público</span>'
+    );
+    if (repo.isFork) tags.push('<span class="mini-tag mini-tag--fork"><i class="ph ph-git-fork tag__icon" aria-hidden="true"></i>Fork</span>');
+    if (repo.isArchived) tags.push('<span class="mini-tag mini-tag--archived"><i class="ph ph-archive tag__icon" aria-hidden="true"></i>Arquivado</span>');
+    if (prot) tags.push('<span class="mini-tag mini-tag--protected" title="Protegido por ter estrelas (desative Proteger estrelas no topo para selecionar)"><i class="ph ph-shield-star tag__icon" aria-hidden="true"></i>Protegido</span>');
+    return tags;
+  }
+
+  function applyViewMode(mode, { persist = true } = {}) {
+    const next = mode === 'grid' ? 'grid' : 'table';
+    state.viewMode = next;
+    if (persist) {
+      try {
+        localStorage.setItem('gh-cleaner-view', next);
+      } catch {
+        // ignore storage errors
+      }
+    }
+    if (el.tableFrame && el.repoGrid) {
+      el.tableFrame.classList.toggle('hidden', next !== 'table');
+      el.repoGrid.classList.toggle('hidden', next !== 'grid');
+    }
+    el.viewToggleBtns.forEach((btn) => {
+      const isActive = btn.dataset.view === next;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', String(isActive));
+    });
+  }
+
+  function syncMasterCheckbox() {
+    if (state.filtered.length === 0) {
       el.masterCheckbox.checked = false;
       el.masterCheckbox.indeterminate = false;
       return;
     }
-
     const selectableFiltered = state.filtered.filter((r) => !isProtected(r));
     const selectedVisibleCount = selectableFiltered.filter((r) =>
       state.selected.has(r.nameWithOwner)
@@ -542,6 +724,27 @@
       selectableFiltered.length > 0 && selectedVisibleCount === selectableFiltered.length;
     el.masterCheckbox.indeterminate =
       selectedVisibleCount > 0 && selectedVisibleCount < selectableFiltered.length;
+  }
+
+  function renderTable() {
+    syncMasterCheckbox();
+    const tableEl = el.tableFrame?.querySelector('.repo-table');
+    if (tableEl) {
+      tableEl.classList.toggle('has-rec-actions', state.onlyRecommended);
+    }
+    if (state.filtered.length === 0) {
+      const clearAction = hasActiveFilters()
+        ? ' <button type="button" class="link-btn" id="inlineClearFiltersBtn">Limpar filtros</button>'
+        : '';
+      el.repoTableBody.innerHTML = `
+        <tr>
+          <td colspan="7" class="empty-cell">Nenhum repositório encontrado com os filtros atuais.${clearAction}</td>
+        </tr>
+      `;
+      const inlineBtn = document.getElementById('inlineClearFiltersBtn');
+      if (inlineBtn) inlineBtn.addEventListener('click', resetAllFilters);
+      return;
+    }
 
     el.repoTableBody.innerHTML = state.filtered
       .map((repo) => {
@@ -550,21 +753,13 @@
         const prot = isProtected(repo);
         const langName = repo.primaryLanguage?.name || '—';
         const langColor = getLanguageColor(repo.primaryLanguage);
-
-        const tags = [];
-        tags.push(
-          repo.isPrivate
-            ? '<span class="mini-tag mini-tag--private"><i class="ph-duotone ph-lock-simple tag__icon" aria-hidden="true"></i>Privado</span>'
-            : '<span class="mini-tag"><i class="ph-duotone ph-globe-hemisphere-west tag__icon" aria-hidden="true"></i>Público</span>'
-        );
-        if (repo.isFork) tags.push('<span class="mini-tag mini-tag--fork"><i class="ph-duotone ph-git-fork tag__icon" aria-hidden="true"></i>Fork</span>');
-        if (repo.isArchived) tags.push('<span class="mini-tag mini-tag--archived"><i class="ph-duotone ph-archive-box tag__icon" aria-hidden="true"></i>Arquivado</span>');
-        if (prot) tags.push('<span class="mini-tag mini-tag--protected" title="Protegido por ter estrelas (desative Proteger estrelas no topo para selecionar)"><i class="ph-duotone ph-shield-star tag__icon" aria-hidden="true"></i>Protegido</span>');
-
+        const tags = buildRepoTags(repo, prot);
         const stars = repo.stargazerCount || 0;
 
+        const dismissed = state.onlyRecommended && state.dismissedRecs.has(key);
+
         return `
-          <tr class="${checked ? 'selected' : ''} ${prot ? 'protected-row' : ''}" data-repo="${escapeHtml(key)}">
+          <tr class="${checked ? 'selected' : ''} ${prot ? 'protected-row' : ''} ${dismissed ? 'is-dismissed' : ''}" data-repo="${escapeHtml(key)}">
             <td class="col-check">
               <input
                 type="checkbox"
@@ -582,6 +777,7 @@
                 ${tags.join('')}
               </div>
               ${repo.description ? `<div class="repo-desc">${escapeHtml(repo.description)}</div>` : ''}
+              ${renderRecommendationBadge(repo)}
             </td>
             <td>
               <span class="lang-cell">
@@ -591,7 +787,7 @@
             </td>
             <td class="col-num">
               <span class="star-cell ${stars > 0 ? 'star-cell--lit' : ''}">
-                <i class="ph-duotone ph-star star-cell__icon" aria-hidden="true"></i>
+                <i class="ph ph-star star-cell__icon" aria-hidden="true"></i>
                 ${stars}
               </span>
             </td>
@@ -599,7 +795,73 @@
             <td class="col-date" title="${escapeHtml(repo.pushedAt || '')}">
               ${formatRelativeDate(repo.pushedAt)}
             </td>
+            <td class="col-action">${renderRecommendationAction(repo)}</td>
           </tr>
+        `;
+      })
+      .join('');
+  }
+
+  function renderGrid() {
+    if (!el.repoGrid) return;
+    syncMasterCheckbox();
+    if (state.filtered.length === 0) {
+      const clearAction = hasActiveFilters()
+        ? ' <button type="button" class="link-btn" id="inlineGridClearFiltersBtn">Limpar filtros</button>'
+        : '';
+      el.repoGrid.innerHTML = `<div class="repo-grid__empty">Nenhum repositório encontrado com os filtros atuais.${clearAction}</div>`;
+      const inlineBtn = document.getElementById('inlineGridClearFiltersBtn');
+      if (inlineBtn) inlineBtn.addEventListener('click', resetAllFilters);
+      return;
+    }
+
+    el.repoGrid.innerHTML = state.filtered
+      .map((repo) => {
+        const key = repo.nameWithOwner;
+        const checked = state.selected.has(key);
+        const prot = isProtected(repo);
+        const langName = repo.primaryLanguage?.name || '—';
+        const langColor = getLanguageColor(repo.primaryLanguage);
+        const tags = buildRepoTags(repo, prot);
+        const stars = repo.stargazerCount || 0;
+
+        const dismissed = state.onlyRecommended && state.dismissedRecs.has(key);
+
+        return `
+          <article class="repo-card ${checked ? 'selected' : ''} ${prot ? 'protected-card' : ''} ${dismissed ? 'is-dismissed' : ''}" data-repo="${escapeHtml(key)}">
+            <div class="repo-card__head">
+              <input
+                type="checkbox"
+                class="row-checkbox"
+                data-repo="${escapeHtml(key)}"
+                ${checked ? 'checked' : ''}
+                ${prot ? 'disabled title="Desative Proteger estrelas no topo para selecionar este repositório"' : ''}
+              />
+              <a class="repo-link repo-card__title" href="${escapeHtml(repo.url || '#')}" target="_blank" rel="noopener noreferrer">
+                ${escapeHtml(key)}
+              </a>
+              ${renderRecommendationAction(repo)}
+            </div>
+            ${repo.description ? `<p class="repo-card__desc">${escapeHtml(repo.description)}</p>` : ''}
+            ${renderRecommendationBadge(repo)}
+            <div class="repo-card__tags">${tags.join('')}</div>
+            <div class="repo-card__footer">
+              <div class="repo-card__meta">
+                <span class="lang-cell">
+                  ${langColor ? `<span class="lang-dot" style="background:${escapeHtml(langColor)}"></span>` : ''}
+                  ${escapeHtml(langName)}
+                </span>
+                <span class="star-cell ${stars > 0 ? 'star-cell--lit' : ''}">
+                  <i class="ph ph-star star-cell__icon" aria-hidden="true"></i>
+                  ${stars}
+                </span>
+                <span class="repo-card__size">${formatSizeKb(repo.diskUsage)}</span>
+              </div>
+              <span class="repo-card__date" title="${escapeHtml(repo.pushedAt || '')}">
+                ${formatRelativeDate(repo.pushedAt)}
+              </span>
+            </div>
+          </article>
         `;
       })
       .join('');
@@ -610,7 +872,11 @@
     renderFilterIndicators();
     renderSortHeaders();
     renderDryRunIndicator();
-    renderTable();
+    if (state.viewMode === 'grid') {
+      renderGrid();
+    } else {
+      renderTable();
+    }
     renderBulkBar();
     if (el.clearSelectionBtn) {
       el.clearSelectionBtn.disabled = state.selected.size === 0;
@@ -712,8 +978,8 @@
 
   function renderStatusIcon(ok) {
     return ok
-      ? '<i class="ph-duotone ph-check-circle status-icon" aria-hidden="true"></i>'
-      : '<i class="ph-duotone ph-x-circle status-icon" aria-hidden="true"></i>';
+      ? '<i class="ph ph-check-circle status-icon" aria-hidden="true"></i>'
+      : '<i class="ph ph-x-circle status-icon" aria-hidden="true"></i>';
   }
 
   function setDeviceStatus(target, stateClass, text, ok = null) {
@@ -1024,14 +1290,38 @@
     applyFilters();
   });
 
-  el.visibilityFilter.addEventListener('change', (e) => {
-    state.visibility = e.target.value;
-    applyFilters();
+  if (el.recommendedToggleBtn) {
+    el.recommendedToggleBtn.addEventListener('click', () => {
+      state.onlyRecommended = !state.onlyRecommended;
+      applyFilters();
+    });
+  }
+
+  if (el.filtersToggleBtn && el.filtersPanel) {
+    el.filtersToggleBtn.addEventListener('click', () => {
+      const willOpen = el.filtersPanel.classList.contains('hidden');
+      el.filtersPanel.classList.toggle('hidden', !willOpen);
+      el.filtersToggleBtn.classList.toggle('is-open', willOpen);
+      el.filtersToggleBtn.setAttribute('aria-expanded', String(willOpen));
+    });
+  }
+
+  el.visibilityChips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      el.visibilityChips.forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+      state.visibility = chip.dataset.visibility;
+      applyFilters();
+    });
   });
 
-  el.inactivityFilter.addEventListener('change', (e) => {
-    state.inactivity = e.target.value;
-    applyFilters();
+  el.inactivityChips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      el.inactivityChips.forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+      state.inactivity = chip.dataset.inactivity;
+      applyFilters();
+    });
   });
 
   el.sortSelect.addEventListener('change', (e) => {
@@ -1056,6 +1346,12 @@
 
   if (el.clearFiltersBtn) {
     el.clearFiltersBtn.addEventListener('click', resetAllFilters);
+  }
+  if (el.toggleDismissedBtn) {
+    el.toggleDismissedBtn.addEventListener('click', () => {
+      state.showDismissedRecs = !state.showDismissedRecs;
+      applyFilters();
+    });
   }
 
   el.chips.forEach((chip) => {
@@ -1086,6 +1382,16 @@
   });
 
   el.repoTableBody.addEventListener('click', (e) => {
+    const dismissBtn = e.target.closest('[data-dismiss-rec]');
+    if (dismissBtn) {
+      dismissRecommendation(dismissBtn.dataset.dismissRec);
+      return;
+    }
+    const restoreBtn = e.target.closest('[data-restore-rec]');
+    if (restoreBtn) {
+      restoreSingleRecommendation(restoreBtn.dataset.restoreRec);
+      return;
+    }
     if (e.target.closest('a, button')) return;
     const cb = e.target.closest('.row-checkbox');
     if (cb) {
@@ -1100,6 +1406,44 @@
     if (!row) return;
     if (e.shiftKey) window.getSelection()?.removeAllRanges();
     toggleRepoSelection(row.dataset.repo, { shiftKey: e.shiftKey });
+  });
+
+  if (el.repoGrid) {
+    el.repoGrid.addEventListener('click', (e) => {
+      const dismissBtn = e.target.closest('[data-dismiss-rec]');
+      if (dismissBtn) {
+        dismissRecommendation(dismissBtn.dataset.dismissRec);
+        return;
+      }
+      const restoreBtn = e.target.closest('[data-restore-rec]');
+      if (restoreBtn) {
+        restoreSingleRecommendation(restoreBtn.dataset.restoreRec);
+        return;
+      }
+      if (e.target.closest('a, button')) return;
+      const cb = e.target.closest('.row-checkbox');
+      if (cb) {
+        if (e.shiftKey) window.getSelection()?.removeAllRanges();
+        toggleRepoSelection(cb.dataset.repo, {
+          forceChecked: cb.checked,
+          shiftKey: e.shiftKey,
+        });
+        return;
+      }
+      const card = e.target.closest('.repo-card[data-repo]');
+      if (!card) return;
+      if (e.shiftKey) window.getSelection()?.removeAllRanges();
+      toggleRepoSelection(card.dataset.repo, { shiftKey: e.shiftKey });
+    });
+  }
+
+  el.viewToggleBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.view;
+      if (next === state.viewMode) return;
+      applyViewMode(next);
+      render();
+    });
   });
 
   if (el.toastActionBtn) {
@@ -1156,11 +1500,11 @@
       try {
         await navigator.clipboard.writeText('APAGAR');
         el.copyDeleteWordBtn.classList.add('is-copied');
-        if (icon) icon.className = 'ph-duotone ph-check copy-token__icon';
+        if (icon) icon.className = 'ph ph-check copy-token__icon';
         el.deleteConfirmInput.focus();
         setTimeout(() => {
           el.copyDeleteWordBtn.classList.remove('is-copied');
-          if (icon) icon.className = 'ph-duotone ph-copy copy-token__icon';
+          if (icon) icon.className = 'ph ph-copy copy-token__icon';
         }, 1500);
       } catch {
         el.deleteConfirmInput.focus();
@@ -1464,6 +1808,14 @@
       const current = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
       applyTheme(current === 'dark' ? 'light' : 'dark');
     });
+  }
+
+  loadDismissedRecs();
+  try {
+    const savedView = localStorage.getItem('gh-cleaner-view');
+    applyViewMode(savedView === 'grid' ? 'grid' : 'table', { persist: false });
+  } catch {
+    applyViewMode('table', { persist: false });
   }
 
   renderDryRunIndicator();

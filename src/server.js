@@ -15,6 +15,7 @@ import {
   resetDemoStore,
   startDeviceLogin,
 } from './gh.js';
+import { attachRecommendations } from './recommendations.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -71,7 +72,7 @@ export function createWebServer({ demo = false } = {}) {
       }
 
       if (pathname === '/api/repos' && req.method === 'GET') {
-        const repos = await listRepos({ demo: demoMode });
+        const repos = attachRecommendations(await listRepos({ demo: demoMode }));
         return sendJson(res, 200, { repos, demo: demoMode });
       }
 

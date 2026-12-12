@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/duotone/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" />
   <link rel="stylesheet" href="/styles.css" />
   <script>
     (function () {
@@ -52,17 +52,17 @@
 
       <div class="nav__actions">
         <button id="demoResetBtn" class="btn btn--secondary hidden" type="button" title="Restaurar repositórios de demonstração">
-          <i class="ph-duotone ph-arrow-counter-clockwise btn__ph" aria-hidden="true"></i>
+          <i class="ph ph-arrow-counter-clockwise btn__ph" aria-hidden="true"></i>
           <span class="btn__hide-xs">Resetar demo</span>
         </button>
 
         <button id="refreshBtn" class="btn btn--secondary hidden" type="button" aria-label="Atualizar lista de repositórios" title="Recarregar lista de repositórios">
-          <i class="ph-duotone ph-arrows-clockwise btn__ph" aria-hidden="true"></i>
+          <i class="ph ph-arrows-clockwise btn__ph" aria-hidden="true"></i>
           <span class="btn__hide-xs">Atualizar</span>
         </button>
 
         <button id="themeToggleBtn" class="btn btn--secondary btn--icon-only" type="button" aria-label="Alternar para modo escuro" title="Alternar modo claro / escuro">
-          <i id="themeToggleIcon" class="ph-duotone ph-moon-stars btn__ph" aria-hidden="true"></i>
+          <i id="themeToggleIcon" class="ph ph-moon-stars btn__ph" aria-hidden="true"></i>
         </button>
 
         <span id="navSep" class="nav__sep hidden" aria-hidden="true"></span>
@@ -73,17 +73,17 @@
         </div>
 
         <button id="exitDemoBtn" class="btn btn--secondary hidden" type="button" title="Voltar para o modo real com GitHub CLI">
-          <i class="ph-duotone ph-sign-out btn__ph" aria-hidden="true"></i>
+          <i class="ph ph-sign-out btn__ph" aria-hidden="true"></i>
           <span class="btn__hide-xs">Sair do demo</span>
         </button>
 
         <button id="loginBtn" class="btn btn--primary hidden" type="button">
-          <i class="ph-duotone ph-key btn__ph" aria-hidden="true"></i>
+          <i class="ph ph-key btn__ph" aria-hidden="true"></i>
           <span class="btn__label">Habilitar delete_repo</span>
         </button>
 
         <button id="logoutBtn" class="btn btn--secondary hidden" type="button" aria-label="Sair da conta GitHub" title="Desconectar conta do GitHub CLI">
-          <i class="ph-duotone ph-sign-out btn__ph" aria-hidden="true"></i>
+          <i class="ph ph-sign-out btn__ph" aria-hidden="true"></i>
           <span class="btn__hide-xs">Sair</span>
         </button>
       </div>
@@ -118,19 +118,19 @@
 
           <div class="welcome__actions">
             <button id="welcomeLoginBtn" class="btn btn--primary btn--lg" type="button">
-              <i class="ph-duotone ph-key btn__ph" aria-hidden="true"></i>
+              <i class="ph ph-key btn__ph" aria-hidden="true"></i>
               <span>Conectar GitHub</span>
             </button>
             <button id="welcomeDemoBtn" class="btn btn--secondary btn--lg" type="button">
-              <i class="ph-duotone ph-flask btn__ph" aria-hidden="true"></i>
+              <i class="ph ph-flask btn__ph" aria-hidden="true"></i>
               <span>Testar modo demo</span>
             </button>
           </div>
 
           <ul class="welcome__highlights">
-            <li><i class="ph-duotone ph-flask" aria-hidden="true"></i> Modo simulação ligado por padrão</li>
-            <li><i class="ph-duotone ph-shield-star" aria-hidden="true"></i> Repositórios com estrelas protegidos</li>
-            <li><i class="ph-duotone ph-terminal-window" aria-hidden="true"></i> Comandos executados via gh CLI</li>
+            <li><i class="ph ph-flask" aria-hidden="true"></i> Modo simulação ligado por padrão</li>
+            <li><i class="ph ph-shield-star" aria-hidden="true"></i> Repositórios com estrelas protegidos</li>
+            <li><i class="ph ph-terminal-window" aria-hidden="true"></i> Comandos executados via gh CLI</li>
           </ul>
         </div>
       </section>
@@ -145,7 +145,7 @@
           <label id="dryRunSwitch" class="switch-control" title="Simula os comandos gh sem alterar nada na sua conta do GitHub">
             <input type="checkbox" id="dryRunToggle" checked />
             <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
-            <i class="ph-duotone ph-flask switch-icon" aria-hidden="true"></i>
+            <i class="ph ph-flask switch-icon" aria-hidden="true"></i>
             <span class="switch-meta">
               <span class="switch-title">Simulação</span>
               <span id="dryRunSub" class="switch-sub">Sem alterar repos</span>
@@ -155,7 +155,7 @@
           <label class="switch-control" title="Bloqueia a seleção de repositórios com estrelas para evitar exclusão acidental">
             <input type="checkbox" id="protectStarredToggle" checked />
             <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
-            <i class="ph-duotone ph-shield-star switch-icon" aria-hidden="true"></i>
+            <i class="ph ph-shield-star switch-icon" aria-hidden="true"></i>
             <span class="switch-meta">
               <span class="switch-title">Proteger estrelas</span>
               <span class="switch-sub">Repos com estrelas</span>
@@ -169,27 +169,27 @@
       <!-- Single flat hairline metrics strip -->
       <section class="metrics-strip" id="statsGrid" aria-label="Resumo dos repositórios" data-enter>
         <div class="metric">
-          <span class="metric__label"><i class="ph-duotone ph-folders metric__icon" aria-hidden="true"></i> Total</span>
+          <span class="metric__label"><i class="ph ph-folders metric__icon" aria-hidden="true"></i> Total</span>
           <strong class="metric__value" id="statTotal">—</strong>
         </div>
         <div class="metric">
-          <span class="metric__label"><i class="ph-duotone ph-funnel metric__icon" aria-hidden="true"></i> Visíveis</span>
+          <span class="metric__label"><i class="ph ph-funnel-simple metric__icon" aria-hidden="true"></i> Visíveis</span>
           <strong class="metric__value" id="statFiltered">—</strong>
         </div>
         <div class="metric metric--accent">
-          <span class="metric__label"><i class="ph-duotone ph-check-square metric__icon" aria-hidden="true"></i> Selecionados</span>
+          <span class="metric__label"><i class="ph ph-check-square metric__icon" aria-hidden="true"></i> Selecionados</span>
           <strong class="metric__value" id="statSelected">0</strong>
         </div>
         <div class="metric">
-          <span class="metric__label"><i class="ph-duotone ph-git-fork metric__icon" aria-hidden="true"></i> Forks</span>
+          <span class="metric__label"><i class="ph ph-git-fork metric__icon" aria-hidden="true"></i> Forks</span>
           <strong class="metric__value" id="statForks">—</strong>
         </div>
         <div class="metric">
-          <span class="metric__label"><i class="ph-duotone ph-archive-box metric__icon" aria-hidden="true"></i> Arquivados</span>
+          <span class="metric__label"><i class="ph ph-archive metric__icon" aria-hidden="true"></i> Arquivados</span>
           <strong class="metric__value" id="statArchived">—</strong>
         </div>
         <div class="metric">
-          <span class="metric__label"><i class="ph-duotone ph-hard-drives metric__icon" aria-hidden="true"></i> Tam. selecionado</span>
+          <span class="metric__label"><i class="ph ph-hard-drives metric__icon" aria-hidden="true"></i> Tam. selecionado</span>
           <strong class="metric__value" id="statSelectedSize">0 KB</strong>
         </div>
       </section>
@@ -198,7 +198,7 @@
       <section class="toolbar" aria-label="Filtros e ordenação">
         <div class="toolbar__row">
           <div class="search-field">
-            <i class="ph-duotone ph-magnifying-glass search-field__icon" aria-hidden="true"></i>
+            <i class="ph ph-magnifying-glass search-field__icon" aria-hidden="true"></i>
             <input
               type="search"
               id="searchInput"
@@ -210,53 +210,104 @@
             <kbd id="searchKbd" class="search-kbd" aria-hidden="true">/</kbd>
           </div>
 
-          <div class="toolbar__selects">
-            <select id="visibilityFilter" class="select" aria-label="Filtrar por visibilidade">
-              <option value="all">Visibilidade: todas</option>
-              <option value="public">Públicos</option>
-              <option value="private">Privados</option>
-            </select>
+          <div class="toolbar__controls">
+            <button
+              id="recommendedToggleBtn"
+              class="btn btn--secondary recommended-toggle"
+              type="button"
+              aria-pressed="false"
+              title="Mostrar apenas repositórios sugeridos para limpeza"
+            >
+              <i class="ph ph-lightbulb btn__ph" aria-hidden="true"></i>
+              <span>Sugestões</span>
+              <span id="recommendedCountBadge" class="filter-count filter-count--muted hidden">0</span>
+            </button>
 
-            <select id="inactivityFilter" class="select" aria-label="Filtrar por inatividade">
-              <option value="all">Atividade: qualquer</option>
-              <option value="3m">Inativos &gt; 3 meses</option>
-              <option value="6m">Inativos &gt; 6 meses</option>
-              <option value="1y">Inativos &gt; 1 ano</option>
-              <option value="2y">Inativos &gt; 2 anos</option>
-            </select>
+            <button
+              id="filtersToggleBtn"
+              class="btn btn--secondary filters-toggle"
+              type="button"
+              aria-expanded="false"
+              aria-controls="filtersPanel"
+            >
+              <i class="ph ph-funnel-simple btn__ph" aria-hidden="true"></i>
+              <span>Filtros</span>
+              <span id="activeFiltersBadge" class="filter-count hidden">0</span>
+              <i class="ph ph-caret-down filters-toggle__caret" aria-hidden="true"></i>
+            </button>
 
-            <select id="sortSelect" class="select" aria-label="Ordenar repositórios">
-              <option value="pushed:desc">Último push (recente)</option>
-              <option value="pushed:asc">Último push (antigo)</option>
-              <option value="size:desc">Tamanho (maior)</option>
-              <option value="size:asc">Tamanho (menor)</option>
-              <option value="stars:desc">Estrelas (maior)</option>
-              <option value="stars:asc">Estrelas (menor)</option>
-              <option value="name:asc">Nome (A–Z)</option>
-              <option value="name:desc">Nome (Z–A)</option>
-            </select>
+            <div class="select-field select-field--sort" title="Ordenação">
+              <i class="ph ph-arrows-down-up select-field__icon" aria-hidden="true"></i>
+              <select id="sortSelect" class="select" aria-label="Ordenar repositórios">
+                <option value="pushed:desc">Último push (recente)</option>
+                <option value="pushed:asc">Último push (antigo)</option>
+                <option value="size:desc">Tamanho (maior)</option>
+                <option value="size:asc">Tamanho (menor)</option>
+                <option value="stars:desc">Estrelas (maior)</option>
+                <option value="stars:asc">Estrelas (menor)</option>
+                <option value="name:asc">Nome (A–Z)</option>
+                <option value="name:desc">Nome (Z–A)</option>
+              </select>
+              <i class="ph ph-caret-down select-field__caret" aria-hidden="true"></i>
+            </div>
+
+            <div class="segmented view-toggle" role="group" aria-label="Modo de visualização">
+              <button class="chip view-toggle__btn active" type="button" data-view="table" aria-pressed="true" aria-label="Visualização em lista" title="Visualização em lista">
+                <i class="ph ph-rows view-toggle__icon" aria-hidden="true"></i>
+              </button>
+              <button class="chip view-toggle__btn" type="button" data-view="grid" aria-pressed="false" aria-label="Visualização em grade" title="Visualização em grade">
+                <i class="ph ph-squares-four view-toggle__icon" aria-hidden="true"></i>
+              </button>
+            </div>
           </div>
         </div>
 
-        <div class="toolbar__subrow">
-          <div class="toolbar__left-group">
-            <div class="segmented" role="group" aria-label="Filtro rápido por tipo">
+        <div id="filtersPanel" class="filters-panel hidden" role="region" aria-label="Opções de filtro">
+          <div class="filter-group">
+            <span class="filter-group__label"><i class="ph ph-tag filter-group__icon" aria-hidden="true"></i> Tipo</span>
+            <div class="segmented" role="group" aria-label="Filtrar por tipo">
               <button class="chip active" type="button" data-type="all">Todos</button>
               <button class="chip" type="button" data-type="forks">Forks</button>
               <button class="chip" type="button" data-type="sources">Originais</button>
               <button class="chip" type="button" data-type="archived">Arquivados</button>
               <button class="chip" type="button" data-type="active">Ativos</button>
             </div>
+          </div>
 
+          <div class="filter-group">
+            <span class="filter-group__label"><i class="ph ph-eye filter-group__icon" aria-hidden="true"></i> Visibilidade</span>
+            <div class="segmented" role="group" aria-label="Filtrar por visibilidade">
+              <button class="chip active" type="button" data-visibility="all">Todas</button>
+              <button class="chip" type="button" data-visibility="public">Públicos</button>
+              <button class="chip" type="button" data-visibility="private">Privados</button>
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <span class="filter-group__label"><i class="ph ph-clock filter-group__icon" aria-hidden="true"></i> Inatividade</span>
+            <div class="segmented" role="group" aria-label="Filtrar por inatividade">
+              <button class="chip active" type="button" data-inactivity="all">Qualquer</button>
+              <button class="chip" type="button" data-inactivity="3m">&gt; 3m</button>
+              <button class="chip" type="button" data-inactivity="6m">&gt; 6m</button>
+              <button class="chip" type="button" data-inactivity="1y">&gt; 1 ano</button>
+              <button class="chip" type="button" data-inactivity="2y">&gt; 2 anos</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="toolbar__subrow">
+          <div class="toolbar__left-group">
             <button id="clearFiltersBtn" class="btn btn--secondary btn--compact hidden" type="button">
-              <i class="ph-duotone ph-x-circle btn__ph" aria-hidden="true"></i>
+              <i class="ph ph-x-circle btn__ph" aria-hidden="true"></i>
               <span>Limpar filtros</span>
+            </button>
+            <button id="toggleDismissedBtn" class="btn btn--secondary btn--compact hidden" type="button" aria-pressed="false">
+              <i class="ph ph-eye-slash btn__ph" aria-hidden="true"></i>
+              <span class="btn__label">Ignorados</span>
             </button>
           </div>
 
           <div class="selection-links">
-            <span class="shift-hint" title="Dica: use Shift + clique para selecionar vários repositórios de uma vez">Shift+clique para intervalo</span>
-            <span class="sep shift-hint" aria-hidden="true">·</span>
             <button id="selectAllFilteredBtn" class="link-btn" type="button">Selecionar visíveis</button>
             <span class="sep" aria-hidden="true">/</span>
             <button id="clearSelectionBtn" class="link-btn" type="button">Limpar seleção</button>
@@ -265,7 +316,7 @@
       </section>
 
       <!-- Repository table -->
-      <section class="table-frame" aria-label="Lista de repositórios">
+      <section id="tableFrame" class="table-frame" aria-label="Lista de repositórios">
         <table class="repo-table">
           <thead>
             <tr>
@@ -275,37 +326,41 @@
               <th aria-sort="none">
                 <button class="sort-header" type="button" data-sort="name">
                   <span>Repositório</span>
-                  <i class="ph-duotone ph-caret-up-down sort-header__icon" aria-hidden="true"></i>
+                  <i class="ph ph-caret-up-down sort-header__icon" aria-hidden="true"></i>
                 </button>
               </th>
               <th>Linguagem</th>
               <th class="col-num" aria-sort="none">
                 <button class="sort-header" type="button" data-sort="stars">
                   <span>Estrelas</span>
-                  <i class="ph-duotone ph-caret-up-down sort-header__icon" aria-hidden="true"></i>
+                  <i class="ph ph-caret-up-down sort-header__icon" aria-hidden="true"></i>
                 </button>
               </th>
               <th class="col-num" aria-sort="none">
                 <button class="sort-header" type="button" data-sort="size">
                   <span>Tamanho</span>
-                  <i class="ph-duotone ph-caret-up-down sort-header__icon" aria-hidden="true"></i>
+                  <i class="ph ph-caret-up-down sort-header__icon" aria-hidden="true"></i>
                 </button>
               </th>
               <th class="col-date" aria-sort="descending">
                 <button class="sort-header is-active" type="button" data-sort="pushed">
                   <span>Último push</span>
-                  <i class="ph-duotone ph-caret-down sort-header__icon" aria-hidden="true"></i>
+                  <i class="ph ph-caret-down sort-header__icon" aria-hidden="true"></i>
                 </button>
               </th>
+              <th class="col-action" aria-label="Ação de sugestão"></th>
             </tr>
           </thead>
           <tbody id="repoTableBody">
             <tr>
-              <td colspan="6" class="empty-cell">Carregando repositórios…</td>
+              <td colspan="7" class="empty-cell">Carregando repositórios…</td>
             </tr>
           </tbody>
         </table>
       </section>
+
+      <!-- Repository grid -->
+      <section id="repoGrid" class="repo-grid hidden" aria-label="Grade de repositórios"></section>
       </div>
     </div>
   </main>
@@ -319,23 +374,23 @@
       </div>
       <div class="bulk-actions">
         <button class="btn btn--dock" type="button" data-action="archive">
-          <i class="ph-duotone ph-archive-box btn__ph" aria-hidden="true"></i>
+          <i class="ph ph-archive btn__ph" aria-hidden="true"></i>
           <span class="btn__label">Arquivar</span>
         </button>
         <button class="btn btn--dock" type="button" data-action="unarchive">
-          <i class="ph-duotone ph-tray-arrow-up btn__ph" aria-hidden="true"></i>
+          <i class="ph ph-tray-arrow-up btn__ph" aria-hidden="true"></i>
           <span class="btn__label">Desarquivar</span>
         </button>
         <button class="btn btn--dock" type="button" data-action="make-private">
-          <i class="ph-duotone ph-lock-simple btn__ph" aria-hidden="true"></i>
+          <i class="ph ph-lock-simple btn__ph" aria-hidden="true"></i>
           <span class="btn__label">Tornar privado</span>
         </button>
         <button class="btn btn--dock" type="button" data-action="make-public">
-          <i class="ph-duotone ph-globe-hemisphere-west btn__ph" aria-hidden="true"></i>
+          <i class="ph ph-globe-hemisphere-west btn__ph" aria-hidden="true"></i>
           <span class="btn__label">Tornar público</span>
         </button>
         <button class="btn btn--danger" type="button" data-action="delete">
-          <i class="ph-duotone ph-trash btn__ph" aria-hidden="true"></i>
+          <i class="ph ph-trash btn__ph" aria-hidden="true"></i>
           <span class="btn__label">Apagar selecionados</span>
         </button>
       </div>
@@ -365,7 +420,7 @@
             <span>Para confirmar a exclusão permanente, digite</span>
             <button id="copyDeleteWordBtn" class="copy-token" type="button" aria-label="Copiar palavra APAGAR" title="Clique para copiar APAGAR">
               <span>APAGAR</span>
-              <i class="ph-duotone ph-copy copy-token__icon" aria-hidden="true"></i>
+              <i class="ph ph-copy copy-token__icon" aria-hidden="true"></i>
             </button>
           </label>
           <input
@@ -423,12 +478,12 @@
             <div class="device-code-row">
               <code id="deviceCodeValue" class="device-code">----</code>
               <button id="copyDeviceCodeBtn" class="btn btn--secondary" type="button">
-                <i class="ph-duotone ph-copy btn__ph" aria-hidden="true"></i>
+                <i class="ph ph-copy btn__ph" aria-hidden="true"></i>
                 <span class="btn__label">Copiar código</span>
               </button>
               <a id="deviceCodeLink" class="btn btn--primary" href="https://github.com/login/device" target="_blank" rel="noopener noreferrer">
                 <span>Abrir GitHub</span>
-                <i class="ph-duotone ph-arrow-square-out btn__ph" aria-hidden="true"></i>
+                <i class="ph ph-arrow-square-out btn__ph" aria-hidden="true"></i>
               </a>
             </div>
             <div id="deviceLoginStatus" class="device-status">Aguardando autorização no GitHub…</div>
@@ -485,7 +540,7 @@
       <div class="modal-footer">
         <button id="logoutModalCancelBtn" class="btn btn--secondary" type="button">Cancelar</button>
         <button id="logoutModalConfirmBtn" class="btn btn--danger" type="button">
-          <i class="ph-duotone ph-sign-out btn__ph" aria-hidden="true"></i>
+          <i class="ph ph-sign-out btn__ph" aria-hidden="true"></i>
           <span class="btn__label">Desconectar</span>
         </button>
       </div>
@@ -494,7 +549,7 @@
 
   <!-- Toast de feedback discreto (ex: clique em repo protegido) -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite">
-    <i class="ph-duotone ph-shield-star toast__icon" aria-hidden="true"></i>
+    <i class="ph ph-shield-star toast__icon" aria-hidden="true"></i>
     <span id="toastText" class="toast__text"></span>
     <button id="toastActionBtn" class="toast__action hidden" type="button"></button>
     <button id="toastCloseBtn" class="toast__close" type="button" aria-label="Fechar aviso">

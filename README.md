@@ -1,8 +1,7 @@
-<p align="left">
-  <img src="public/logo.svg" alt="GH Cleaner logo" width="48" height="48" />
-</p>
-
-# GH Cleaner
+<h1>
+  <img src="public/logo.svg" alt="GH Cleaner logo" width="34" height="34" align="absmiddle" />
+  GH Cleaner
+</h1>
 
 Ferramenta web local em Node.js puro (zero dependências externas) para listar, filtrar e gerenciar múltiplos repositórios do GitHub de uma vez usando o **GitHub CLI (`gh`)**.
 

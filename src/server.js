@@ -233,7 +233,7 @@ export async function startWebServer({
   const url = `http://${displayHost}:${actualPort}`;
 
   console.log('');
-  console.log(`  GH Cleaner (Interface Web) rodando em: ${url} (bind ${host}:${actualPort})`);
+  console.log(`  GH Cleaner rodando em: ${url} (bind ${host}:${actualPort})`);
   if (demo) {
     console.log('  Modo DEMO ativo: usando repositórios fictícios.');
   }

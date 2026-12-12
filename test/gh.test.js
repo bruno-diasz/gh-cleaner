@@ -82,6 +82,16 @@ Press Enter to open https://github.com/login/device in your browser...
   const parsed = parseDeviceCodeOutput(sample);
   assert.equal(parsed.code, 'AB12-CD34');
   assert.equal(parsed.url, 'https://github.com/login/device');
+
+  const ansiSample = '! First copy your one-time code: \x1b[1mEF56-GH78\x1b[0m\nhttps://github.com/login/device\n';
+  const parsedAnsi = parseDeviceCodeOutput(ansiSample);
+  assert.equal(parsedAnsi.code, 'EF56-GH78');
+
+  const parensSample =
+    '! One-time code (B830-320E) copied to clipboard\nOpen this URL to continue in your web browser: https://github.com/login/device\n';
+  const parsedParens = parseDeviceCodeOutput(parensSample);
+  assert.equal(parsedParens.code, 'B830-320E');
+  assert.equal(parsedParens.url, 'https://github.com/login/device');
 });
 
 test('executeBulkAction supports dry-run and demo mutations', async () => {

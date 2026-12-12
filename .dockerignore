@@ -1,7 +1,5 @@
 .git
 .gitignore
-.agents
-.taste-skill
 node_modules
 test
 README.md

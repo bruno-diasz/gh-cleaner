@@ -1,7 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWebServer } from '../src/web/server.js';
+import { createWebServer } from '../src/server.js';
 import { resetDemoStore } from '../src/gh.js';
+
+async function parseNdjson(res) {
+  return (await res.text())
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line));
+}
 
 test('Web API serves dashboard, status, repos, and enforces delete confirmation', async () => {
   resetDemoStore();
@@ -37,7 +44,7 @@ test('Web API serves dashboard, status, repos, and enforces delete confirmation'
     const targetRepo = repos[1].nameWithOwner;
 
     // 4. Delete without confirmation text must be rejected (400)
-    const badDelRes = await fetch(`${baseUrl}/api/action`, {
+    const badDelRes = await fetch(`${baseUrl}/api/action/stream`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -50,7 +57,7 @@ test('Web API serves dashboard, status, repos, and enforces delete confirmation'
     assert.equal(badDelRes.status, 400);
 
     // 5. Dry-run delete succeeds without confirmation text
-    const dryRes = await fetch(`${baseUrl}/api/action`, {
+    const dryRes = await fetch(`${baseUrl}/api/action/stream`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -60,11 +67,11 @@ test('Web API serves dashboard, status, repos, and enforces delete confirmation'
       }),
     });
     assert.equal(dryRes.status, 200);
-    const dryData = await dryRes.json();
-    assert.equal(dryData.succeeded, 1);
+    const dryEvents = await parseNdjson(dryRes);
+    assert.equal(dryEvents.find((e) => e.type === 'done').report.succeeded, 1);
 
     // 6. Real demo delete with APAGAR succeeds
-    const delRes = await fetch(`${baseUrl}/api/action`, {
+    const delRes = await fetch(`${baseUrl}/api/action/stream`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -75,8 +82,8 @@ test('Web API serves dashboard, status, repos, and enforces delete confirmation'
       }),
     });
     assert.equal(delRes.status, 200);
-    const delData = await delRes.json();
-    assert.equal(delData.succeeded, 1);
+    const delEvents = await parseNdjson(delRes);
+    assert.equal(delEvents.find((e) => e.type === 'done').report.succeeded, 1);
 
     // 7. Device cancel endpoint returns idle state
     const cancelRes = await fetch(`${baseUrl}/api/auth/device/cancel`, { method: 'POST' });
@@ -100,10 +107,7 @@ test('Web API serves dashboard, status, repos, and enforces delete confirmation'
       }),
     });
     assert.equal(streamRes.status, 200);
-    const ndjsonLines = (await streamRes.text())
-      .trim()
-      .split('\n')
-      .map((l) => JSON.parse(l));
+    const ndjsonLines = await parseNdjson(streamRes);
     const progressEvents = ndjsonLines.filter((e) => e.type === 'progress');
     const doneEvent = ndjsonLines.find((e) => e.type === 'done');
     assert.equal(progressEvents.length, 2);

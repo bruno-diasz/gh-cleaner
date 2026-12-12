@@ -710,10 +710,24 @@
     if (track) track.setAttribute('aria-valuenow', String(pct));
   }
 
+  function renderStatusIcon(ok) {
+    return ok
+      ? '<i class="ph-duotone ph-check-circle status-icon" aria-hidden="true"></i>'
+      : '<i class="ph-duotone ph-x-circle status-icon" aria-hidden="true"></i>';
+  }
+
+  function setDeviceStatus(target, stateClass, text, ok = null) {
+    target.className = stateClass ? `device-status ${stateClass}` : 'device-status';
+    if (ok === null) {
+      target.textContent = text;
+    } else {
+      target.innerHTML = `${renderStatusIcon(ok)}<span>${escapeHtml(text)}</span>`;
+    }
+  }
+
   function renderResultLine(item) {
     const cls = item.ok ? 'result-ok' : 'result-err';
-    const icon = item.ok ? '✔' : '✖';
-    return `<div class="${cls}">${icon} <strong>${escapeHtml(item.repo)}</strong> — ${escapeHtml(item.message)}</div>`;
+    return `<div class="${cls} result-line">${renderStatusIcon(item.ok)}<span><strong>${escapeHtml(item.repo)}</strong> — ${escapeHtml(item.message)}</span></div>`;
   }
 
   async function executePendingAction() {
@@ -743,7 +757,7 @@
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         el.progressWrap.classList.add('hidden');
-        el.executionResults.innerHTML = `<div class="result-err">Erro: ${escapeHtml(data.error || 'Falha na requisição')}</div>`;
+        el.executionResults.innerHTML = `<div class="result-err result-line">${renderStatusIcon(false)}<span>Erro: ${escapeHtml(data.error || 'Falha na requisição')}</span></div>`;
         el.modalConfirmBtn.disabled = false;
         el.modalConfirmBtn.textContent = 'Tentar novamente';
         state.isExecuting = false;
@@ -815,7 +829,7 @@
         await loadRepos();
       }
     } catch (err) {
-      el.executionResults.innerHTML = `<div class="result-err">Erro de comunicação: ${escapeHtml(err.message)}</div>`;
+      el.executionResults.innerHTML = `<div class="result-err result-line">${renderStatusIcon(false)}<span>Erro de comunicação: ${escapeHtml(err.message)}</span></div>`;
       el.modalConfirmBtn.disabled = false;
       el.modalConfirmBtn.textContent = 'Tentar novamente';
     } finally {
@@ -920,7 +934,7 @@
       el.logoutBtn.classList.add('hidden');
       showWelcome({
         title: 'GitHub CLI não encontrado',
-        desc: 'Para conectar sua conta real, instale o <code class="inline-code">gh</code> CLI (ou rode via Docker com <code class="inline-code">npm run docker:web</code>).',
+        desc: 'Para conectar sua conta real, instale o <code class="inline-code">gh</code> CLI (ou rode via Docker com <code class="inline-code">npm run docker:up</code>).',
         alertHtml: 'Instale com <code>winget install --id GitHub.cli</code> e clique em Atualizar — ou explore agora no modo demo.',
         canLogin: false,
         canDemo: true,
@@ -1250,8 +1264,7 @@
     el.startDeviceLoginBtn.textContent = 'Gerando código...';
     el.deviceCodeBox.classList.remove('hidden');
     el.deviceCodeValue.textContent = '....';
-    el.deviceLoginStatus.className = 'device-status';
-    el.deviceLoginStatus.textContent = 'Iniciando fluxo de login no GitHub CLI...';
+    setDeviceStatus(el.deviceLoginStatus, '', 'Iniciando fluxo de login no GitHub CLI...');
 
     try {
       const res = await fetch('/api/auth/device/start', { method: 'POST' });
@@ -1263,10 +1276,21 @@
       if (data.code) {
         el.deviceCodeValue.textContent = data.code;
         el.deviceCodeLink.href = data.url || 'https://github.com/login/device';
-        el.deviceLoginStatus.textContent = 'Copie o código acima, clique em Abrir GitHub e autorize o acesso...';
+        setDeviceStatus(
+          el.deviceLoginStatus,
+          '',
+          'Copie o código acima, clique em Abrir GitHub e autorize o acesso...'
+        );
+        el.startDeviceLoginBtn.disabled = false;
+        el.startDeviceLoginBtn.textContent = 'Gerar novo código';
       } else if (data.state === 'error') {
-        el.deviceLoginStatus.className = 'device-status result-err';
-        el.deviceLoginStatus.textContent = data.message || 'Falha ao iniciar login.';
+        el.deviceCodeValue.textContent = '—';
+        setDeviceStatus(
+          el.deviceLoginStatus,
+          'result-err',
+          data.message || 'Falha ao iniciar login.',
+          false
+        );
         el.startDeviceLoginBtn.disabled = false;
         el.startDeviceLoginBtn.textContent = 'Tentar novamente';
         return;
@@ -1276,22 +1300,38 @@
         try {
           const pollRes = await fetch('/api/auth/device/status');
           const poll = await pollRes.json();
-          if (poll.code) {
+          if (poll.code && el.deviceCodeValue.textContent !== poll.code) {
             el.deviceCodeValue.textContent = poll.code;
             el.deviceCodeLink.href = poll.url || 'https://github.com/login/device';
+            setDeviceStatus(
+              el.deviceLoginStatus,
+              '',
+              'Copie o código acima, clique em Abrir GitHub e autorize o acesso...'
+            );
+            el.startDeviceLoginBtn.disabled = false;
+            el.startDeviceLoginBtn.textContent = 'Gerar novo código';
           }
           if (poll.state === 'success') {
             stopDevicePoll();
-            el.deviceLoginStatus.className = 'device-status result-ok';
-            el.deviceLoginStatus.textContent = '✔ Login concluído! Carregando seus repositórios...';
+            setDeviceStatus(
+              el.deviceLoginStatus,
+              'result-ok',
+              'Login concluído! Carregando seus repositórios...',
+              true
+            );
             setTimeout(async () => {
               closeLoginModal();
               await init();
             }, 900);
           } else if (poll.state === 'error') {
             stopDevicePoll();
-            el.deviceLoginStatus.className = 'device-status result-err';
-            el.deviceLoginStatus.textContent = `✖ ${poll.message || 'Falha na autenticação.'}`;
+            el.deviceCodeValue.textContent = '—';
+            setDeviceStatus(
+              el.deviceLoginStatus,
+              'result-err',
+              poll.message || 'Falha na autenticação.',
+              false
+            );
             el.startDeviceLoginBtn.disabled = false;
             el.startDeviceLoginBtn.textContent = 'Tentar novamente';
           }
@@ -1300,8 +1340,7 @@
         }
       }, 2000);
     } catch (err) {
-      el.deviceLoginStatus.className = 'device-status result-err';
-      el.deviceLoginStatus.textContent = `✖ ${err.message}`;
+      setDeviceStatus(el.deviceLoginStatus, 'result-err', err.message, false);
       el.startDeviceLoginBtn.disabled = false;
       el.startDeviceLoginBtn.textContent = 'Tentar novamente';
     }
@@ -1311,8 +1350,7 @@
     const token = el.tokenInput.value.trim();
     if (!token) return;
     el.tokenLoginBtn.disabled = true;
-    el.tokenLoginStatus.className = 'device-status';
-    el.tokenLoginStatus.textContent = 'Validando token...';
+    setDeviceStatus(el.tokenLoginStatus, '', 'Validando token...');
     el.tokenLoginStatus.classList.remove('hidden');
 
     try {
@@ -1325,15 +1363,18 @@
       if (!res.ok) {
         throw new Error(data.error || 'Token inválido');
       }
-      el.tokenLoginStatus.className = 'device-status result-ok';
-      el.tokenLoginStatus.textContent = '✔ Autenticado com sucesso! Carregando repositórios...';
+      setDeviceStatus(
+        el.tokenLoginStatus,
+        'result-ok',
+        'Autenticado com sucesso! Carregando repositórios...',
+        true
+      );
       setTimeout(async () => {
         closeLoginModal();
         await init();
       }, 700);
     } catch (err) {
-      el.tokenLoginStatus.className = 'device-status result-err';
-      el.tokenLoginStatus.textContent = `✖ ${err.message}`;
+      setDeviceStatus(el.tokenLoginStatus, 'result-err', err.message, false);
     } finally {
       el.tokenLoginBtn.disabled = false;
     }

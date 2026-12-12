@@ -7,55 +7,25 @@ const execFileAsync = promisify(execFile);
 const REPO_NAME_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
 export const ACTIONS = {
-  delete: {
-    id: 'delete',
-    label: 'Apagar repositórios',
-    danger: true,
-    requiresDeleteScope: true,
-    buildArgs: (repo) => ['repo', 'delete', repo, '--yes'],
-  },
-  archive: {
-    id: 'archive',
-    label: 'Arquivar repositórios',
-    danger: false,
-    requiresDeleteScope: false,
-    buildArgs: (repo) => ['repo', 'archive', repo, '--yes'],
-  },
-  unarchive: {
-    id: 'unarchive',
-    label: 'Desarquivar repositórios',
-    danger: false,
-    requiresDeleteScope: false,
-    buildArgs: (repo) => ['repo', 'unarchive', repo, '--yes'],
-  },
-  'make-private': {
-    id: 'make-private',
-    label: 'Tornar privados',
-    danger: false,
-    requiresDeleteScope: false,
-    buildArgs: (repo) => [
-      'repo',
-      'edit',
-      repo,
-      '--visibility',
-      'private',
-      '--accept-visibility-change-consequences',
-    ],
-  },
-  'make-public': {
-    id: 'make-public',
-    label: 'Tornar públicos',
-    danger: true,
-    requiresDeleteScope: false,
-    buildArgs: (repo) => [
-      'repo',
-      'edit',
-      repo,
-      '--visibility',
-      'public',
-      '--accept-visibility-change-consequences',
-    ],
-  },
+  delete: (repo) => ['repo', 'delete', repo, '--yes'],
+  archive: (repo) => ['repo', 'archive', repo, '--yes'],
+  unarchive: (repo) => ['repo', 'unarchive', repo, '--yes'],
+  'make-private': (repo) => [
+    'repo',
+    'edit',
+    repo,
+    '--visibility',
+    'private',
+    '--accept-visibility-change-consequences',
+  ],
+  'make-public': (repo) => [
+    'repo',
+    'edit',
+    repo,
+    '--visibility',
+    'public',
+    '--accept-visibility-change-consequences',
+  ],
 };
 
 export function validateRepoName(nameWithOwner) {
@@ -65,14 +35,13 @@ export function validateRepoName(nameWithOwner) {
 }
 
 export function buildCommandSpec(actionId, nameWithOwner) {
-  const action = ACTIONS[actionId];
-  if (!action) {
+  const buildArgs = ACTIONS[actionId];
+  if (!buildArgs) {
     throw new Error(`Ação desconhecida: ${String(actionId)}`);
   }
   validateRepoName(nameWithOwner);
-  const args = action.buildArgs(nameWithOwner);
+  const args = buildArgs(nameWithOwner);
   return {
-    action,
     args,
     displayCommand: `gh ${args.join(' ')}`,
   };
@@ -168,10 +137,16 @@ export function resetDemoStore() {
   demoRepoStore = createDemoRepos();
 }
 
+function stripAnsi(text) {
+  return String(text || '').replace(/\x1b\[[0-9;]*[A-Za-z]/g, '');
+}
+
 export function parseDeviceCodeOutput(text) {
-  const raw = String(text || '');
-  const codeMatch = raw.match(/one-time code:\s*([A-Z0-9]{4}-[A-Z0-9]{4})/i);
+  const raw = stripAnsi(text);
   const urlMatch = raw.match(/(https:\/\/github\.com\/login\/device[^\s]*)/i);
+  const codeMatch =
+    raw.match(/one-time code[:\s(]+([A-Z0-9]{4}-[A-Z0-9]{4})\)?/i) ||
+    (urlMatch ? raw.match(/\b([A-Z0-9]{4}-[A-Z0-9]{4})\b/) : null);
   return {
     code: codeMatch ? codeMatch[1].toUpperCase() : null,
     url: urlMatch ? urlMatch[1] : 'https://github.com/login/device',
@@ -230,6 +205,8 @@ export async function startDeviceLogin({ scopes = ['delete_repo'], refresh = fal
   const env = buildGhEnv({
     GH_BROWSER: noopBrowser,
     BROWSER: noopBrowser,
+    NO_COLOR: '1',
+    CLICOLOR: '0',
   });
 
   const child = spawn('gh', args, {
@@ -238,16 +215,19 @@ export async function startDeviceLogin({ scopes = ['delete_repo'], refresh = fal
     stdio: ['pipe', 'pipe', 'pipe'],
   });
 
-  activeDeviceLogin = {
+  const session = {
     state: 'pending',
     code: null,
     url: 'https://github.com/login/device',
     message: 'Aguardando código do GitHub...',
     child,
   };
+  activeDeviceLogin = session;
 
   let combined = '';
   let sentEnter = false;
+  let answeredReauth = false;
+  let answeredGitCreds = false;
 
   return new Promise((resolve) => {
     let resolved = false;
@@ -259,16 +239,54 @@ export async function startDeviceLogin({ scopes = ['delete_repo'], refresh = fal
     };
 
     const timeout = setTimeout(() => {
+      if (activeDeviceLogin !== session) {
+        finishInitial();
+        return;
+      }
+      if (!session.code && session.state === 'pending') {
+        const cleanOutput = stripAnsi(combined).trim().slice(-300);
+        try {
+          child.kill();
+        } catch {
+          // ignore
+        }
+        session.child = null;
+        session.state = 'error';
+        session.message = cleanOutput
+          ? `Não foi possível gerar o código (${cleanOutput}).`
+          : 'Tempo esgotado aguardando resposta do GitHub CLI (gh). Verifique a internet ou use um Personal Access Token abaixo.';
+      }
       finishInitial();
-    }, 8000);
+    }, 12000);
 
     const handleChunk = (chunk) => {
+      if (activeDeviceLogin !== session) return;
       combined += chunk.toString('utf8');
-      const parsed = parseDeviceCodeOutput(combined);
+      const clean = stripAnsi(combined);
+
+      if (!answeredReauth && /re-authenticate\?/i.test(clean)) {
+        answeredReauth = true;
+        try {
+          child.stdin.write('y\n');
+        } catch {
+          // ignore
+        }
+      }
+
+      if (!answeredGitCreds && /Authenticate Git with your GitHub credentials\?/i.test(clean)) {
+        answeredGitCreds = true;
+        try {
+          child.stdin.write('y\n');
+        } catch {
+          // ignore
+        }
+      }
+
+      const parsed = parseDeviceCodeOutput(clean);
       if (parsed.code) {
-        activeDeviceLogin.code = parsed.code;
-        activeDeviceLogin.url = parsed.url;
-        activeDeviceLogin.message = 'Copie o código e autorize no GitHub.';
+        session.code = parsed.code;
+        session.url = parsed.url;
+        session.message = 'Copie o código e autorize no GitHub.';
         if (!sentEnter) {
           sentEnter = true;
           try {
@@ -287,9 +305,13 @@ export async function startDeviceLogin({ scopes = ['delete_repo'], refresh = fal
 
     child.on('error', (err) => {
       clearTimeout(timeout);
-      activeDeviceLogin.state = 'error';
-      activeDeviceLogin.child = null;
-      activeDeviceLogin.message =
+      if (activeDeviceLogin !== session) {
+        finishInitial();
+        return;
+      }
+      session.state = 'error';
+      session.child = null;
+      session.message =
         err.code === 'ENOENT'
           ? 'GitHub CLI (gh) não encontrado no PATH.'
           : err.message;
@@ -298,14 +320,18 @@ export async function startDeviceLogin({ scopes = ['delete_repo'], refresh = fal
 
     child.on('close', (code) => {
       clearTimeout(timeout);
-      activeDeviceLogin.child = null;
+      if (activeDeviceLogin !== session) {
+        finishInitial();
+        return;
+      }
+      session.child = null;
       if (code === 0) {
-        activeDeviceLogin.state = 'success';
-        activeDeviceLogin.message = 'Login concluído com sucesso!';
-      } else if (activeDeviceLogin.state !== 'error') {
-        activeDeviceLogin.state = 'error';
-        activeDeviceLogin.message =
-          combined.trim().slice(-300) || `gh auth login encerrou com código ${code}.`;
+        session.state = 'success';
+        session.message = 'Login concluído com sucesso!';
+      } else if (session.state !== 'error') {
+        session.state = 'error';
+        session.message =
+          stripAnsi(combined).trim().slice(-300) || `gh auth login encerrou com código ${code}.`;
       }
       finishInitial();
     });

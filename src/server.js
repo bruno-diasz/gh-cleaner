@@ -14,11 +14,11 @@ import {
   logoutGh,
   resetDemoStore,
   startDeviceLogin,
-} from '../gh.js';
+} from './gh.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const PUBLIC_DIR = path.resolve(__dirname, '../../public');
+const PUBLIC_DIR = path.resolve(__dirname, '../public');
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -73,35 +73,6 @@ export function createWebServer({ demo = false } = {}) {
       if (pathname === '/api/repos' && req.method === 'GET') {
         const repos = await listRepos({ demo: demoMode });
         return sendJson(res, 200, { repos, demo: demoMode });
-      }
-
-      if (pathname === '/api/action' && req.method === 'POST') {
-        const body = await readJsonBody(req);
-        const { actionId, repos, dryRun = false, confirmationText = '' } = body;
-
-        if (!ACTIONS[actionId]) {
-          return sendJson(res, 400, { error: `Ação inválida: ${String(actionId)}` });
-        }
-        if (!Array.isArray(repos) || repos.length === 0) {
-          return sendJson(res, 400, { error: 'Nenhum repositório selecionado.' });
-        }
-
-        if (actionId === 'delete' && !dryRun) {
-          const normalized = String(confirmationText).trim().toUpperCase();
-          if (normalized !== 'APAGAR' && normalized !== 'DELETE') {
-            return sendJson(res, 400, {
-              error: 'Confirmação de segurança obrigatória: digite APAGAR para confirmar a exclusão.',
-            });
-          }
-        }
-
-        const report = await executeBulkAction({
-          actionId,
-          repos,
-          dryRun: Boolean(dryRun),
-          demo: demoMode,
-        });
-        return sendJson(res, 200, report);
       }
 
       if (pathname === '/api/action/stream' && req.method === 'POST') {
@@ -274,3 +245,4 @@ export async function startWebServer({
 
   return { server, url, port: actualPort, host };
 }
+

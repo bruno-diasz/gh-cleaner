@@ -1,6 +1,6 @@
 /**
  * Realistic mock repositories for `--demo` mode so users can safely test
- * both the Web UI and Terminal TUI without touching GitHub.
+ * the Web UI without touching GitHub.
  */
 
 function daysAgo(days) {
@@ -12,7 +12,7 @@ export function createDemoRepos() {
     {
       name: 'gh-cleaner',
       nameWithOwner: 'demo-user/gh-cleaner',
-      description: 'Ferramenta visual (Web + CLI) para limpar repositórios do GitHub',
+      description: 'Ferramenta visual web para limpar repositórios do GitHub',
       url: 'https://github.com/demo-user/gh-cleaner',
       isPrivate: false,
       isFork: false,

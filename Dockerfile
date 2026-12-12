@@ -24,4 +24,3 @@ ENV NO_OPEN=1
 EXPOSE 3847
 
 ENTRYPOINT ["node", "bin/gh-cleaner.js"]
-CMD ["web"]
